@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Poppins:wght@400;600;700;800&family=Anton&family=Bebas+Neue&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#05070f; --painel:rgba(13,18,38,.72); --borda:rgba(255,255,255,.09);
+  --texto:#e9edf8; --texto2:#98a0b8; --acc1:#6d5efc; --acc2:#22d3ee;
+  --grad:linear-gradient(135deg,#6d5efc 0%,#22d3ee 100%);
+  --alerta:#ffb454; --perigo:#ff5470; --ok:#3ddc97;
+  --sombra:0 12px 34px rgba(0,0,0,.38);
+}
+html,body{height:100%}
+body{
+  font-family:'Inter',system-ui,-apple-system,sans-serif; color:var(--texto); overflow-x:hidden;
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(109,94,252,.16), transparent 60%),
+    radial-gradient(700px 450px at -10% 110%, rgba(34,211,238,.12), transparent 55%),
+    var(--bg);
+}
+::selection{background:rgba(109,94,252,.45)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.13);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+.escondido{display:none!important}
+button{font-family:inherit}
+
+/* ---------- botões e pílulas ---------- */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:11px;
+  border:1px solid var(--borda);background:rgba(255,255,255,.05);color:var(--texto);
+  font-weight:600;font-size:13px;cursor:pointer;transition:.18s;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.1);transform:translateY(-1px)}
+.btn:active{transform:scale(.97)}
+.btn svg{width:15px;height:15px;flex:none}
+.btn-primario{background:var(--grad);border:none;color:#fff;box-shadow:0 6px 18px rgba(109,94,252,.35)}
+.btn-perigo{color:#ffbac3;border-color:rgba(255,84,112,.4);background:rgba(255,84,112,.12)}
+.btn-perigo:hover{background:rgba(255,84,112,.2)}
+.btn.mini{padding:6px 10px;font-size:12px;border-radius:9px;gap:5px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.pilula{font-size:12px;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--borda);color:var(--texto2);display:inline-flex;align-items:center;gap:7px}
+.pilula i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+.pilula.salvando i{background:var(--alerta)}
+.pilula.nuvem i{background:var(--acc2)}
+.pilula.erro i{background:var(--perigo)}
+.pilula.alerta i{background:var(--alerta)}
+
+/* ---------- palco e camadas ---------- */
+.palco{position:relative;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 14px 44px rgba(0,0,0,.55);flex:none}
+.palco-inner{position:absolute;top:0;left:0;width:1000px;transform-origin:top left;background:#05070f}
+.camada-el{position:absolute;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+
+/* conteúdo dentro das camadas */
+.tv-texto{width:100%;height:100%;display:flex;align-items:center;line-height:1.08;padding:1% 2%;white-space:pre-wrap;word-break:break-word}
+.tv-letreiro{width:100%;height:100%;display:flex;align-items:center;overflow:hidden}
+.lt-faixa{display:flex;white-space:nowrap;will-change:transform}
+.lt-item{padding-right:70px;font-weight:700;letter-spacing:1px}
+@keyframes ltEsq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes ltDir{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+.tv-relogio{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:2%}
+.rel-hora{font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.rel-data{opacity:.85;font-weight:600;line-height:1.2;text-align:center}
+.tv-clima{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:3% 4%}
+.cl-atual{display:flex;align-items:center;gap:14px}
+.cl-emoji{font-size:2em;line-height:1}
+.cl-info{display:flex;flex-direction:column;gap:2px}
+.cl-temp{font-weight:800;line-height:1}
+.cl-sens,.cl-cid{opacity:.85;font-weight:600}
+.cl-dias{display:flex;gap:10px;flex-wrap:wrap}
+.cl-dia{display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(255,255,255,.08);border-radius:12px;padding:8px 10px;font-weight:700}
+.cl-dia em{font-style:normal;font-size:1.35em;line-height:1}
+.cl-dia span{font-size:.62em;opacity:.85;white-space:nowrap}
+.tv-qr{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6%;text-align:center;padding:4%;min-height:0}
+.tv-qr img{height:74%;aspect-ratio:1;width:auto;max-width:100%;object-fit:contain;border-radius:8px;background:#fff}
+.tv-qr .qr-leg{font-weight:700;line-height:1.2;overflow:hidden}
+.tv-carrossel{width:100%;height:100%;position:relative}
+.tv-carrossel img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s ease}
+.tv-carrossel img.ativa{opacity:1}
+.tv-imagem{width:100%;height:100%}
+.tv-imagem img{width:100%;height:100%;display:block}
+.tv-video{width:100%;height:100%;background:#000}
+.tv-video video{width:100%;height:100%;display:block;background:#000}
+.tv-video iframe,.tv-site iframe{width:100%;height:100%;border:0;pointer-events:none}
+.tv-site iframe{pointer-events:auto}
+.fase-vazia{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.4);font-weight:600;font-size:15px;text-align:center;padding:8px}
+
+/* ---------- toast ---------- */
+#toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:300;align-items:center;width:max-content;max-width:94vw}
+.toast{background:rgba(13,19,40,.94);border:1px solid var(--borda);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;display:flex;gap:12px;align-items:center;animation:toastIn .25s;box-shadow:var(--sombra);max-width:94vw}
+.toast.saindo{opacity:0;transition:opacity .3s}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}}
+</style>
+
+<title>NeonPlay — Indoor (TV)</title>
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="neonplay-indoor.manifest">
+<style>
+html,body{overflow:hidden;background:#000}
+body{overscroll-behavior:none}
+.in-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
+.in-palco{position:relative;overflow:hidden;flex:none}
+.in-ctrl{position:fixed;top:10px;right:10px;display:flex;gap:8px;z-index:50;align-items:center;transition:opacity .5s}
+.in-ctrl .btn{background:rgba(255,255,255,.09);backdrop-filter:blur(8px)}
+body.sem-mouse{cursor:none}
+body.sem-mouse .in-ctrl{opacity:0;pointer-events:none}
+.in-status{font-size:11px;padding:5px 10px}
+.in-marca{position:fixed;left:12px;bottom:10px;z-index:50;display:flex;align-items:center;gap:7px;
+  font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.22);
+  transition:opacity .5s;user-select:none}
+body.sem-mouse .in-marca{opacity:.35}
+.in-marca svg{width:12px;height:12px;color:rgba(109,94,252,.6)}
+</style>
+</head>
+<body>
+<main class="in-wrap" id="inWrap">
+  <div class="in-palco" id="inPalco"><div class="palco-inner" id="inInner"></div></div>
+</main>
+<div class="in-marca" id="inMarca">
+  <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20"/></svg>
+  NeonPlay Indoor
+</div>
+<div class="in-ctrl" id="inCtrl">
+  <span class="pilula in-status" id="inStatus"><i></i>Indoor</span>
+  <button class="btn" id="btnInCheia">⛶ Tela cheia</button>
+</div>
+<div id="toasts"></div>
+<script>
+'use strict';
+/* ============ NeonPlay — runtime compartilhado (painel + indoor) ============
+   Estado, renderização das camadas, clima, QR, relógio e toasts.
+   O que é específico de edição fica no app-painel; o kiosk fica no app-indoor. */
+
+const LS='neonplay_v1';
+
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const uid=()=> (crypto.randomUUID?crypto.randomUUID():'c'+Date.now()+Math.random().toString(16).slice(2));
+const porId=id=>S.camadas.find(c=>c.id===id);
+
+/* ---------- estado ---------- */
+let S=null, selId=null, editavel=false, tvAberta=false, arrasto=null, apagada=null;
+let timerAutoTrava=null, limpezas=[];
+
+function limparLimpezas(){ limpezas.forEach(f=>{try{f();}catch(e){}}); limpezas=[]; }
+
+function demoCamadas(){
+  const L=(nome,tipo,x,y,w,h,conteudo={},o={})=>({id:uid(),nome,tipo,x,y,w,h,
+    visivel:o.visivel!==false, travada:false, rot:0, opac:o.opac??100,
+    fundo:o.fundo??'transparente', raio:o.raio??0, conteudo});
+  return [
+    L('Vitrine','carrossel',0,0,100,70,{imagens:['https://picsum.photos/seed/neon1/1280/720','https://picsum.photos/seed/neon2/1280/720','https://picsum.photos/seed/neon3/1280/720'],intervalo:6,ajuste:'cobrir'}),
+    L('Relógio','relogio',70,2,28,14,{formato24:true,data:true,cor:'#FFFFFF',tamanho:38,fonte:'Poppins'},{fundo:'#0A1E3C',raio:12,opac:88}),
+    L('Clima','clima',2,2,42,14,{cidade:'Belo Horizonte',lat:-19.9167,lon:-43.9345,dias:0,cor:'#FFFFFF',tamanho:24,sensacao:true},{fundo:'#0A1E3C',raio:12,opac:88}),
+    L('Oferta','texto',48,26,48,30,{texto:'ATÉ 50% OFF',cor:'#FFC98A',tamanho:76,fonte:'Anton',peso:400,sombra:true}),
+    L('Letreiro','letreiro',0,70,100,10,{texto:'🔥 OFERTAS IMPERDÍVEIS TODA SEMANA · CONFIRA OS ENCARTES ✨',cor:'#FFC98A',fundo:'#0A1E3C',tamanho:30,fonte:'Anton',velocidade:16,direcao:'esquerda'}),
+    L('WhatsApp','qr',2,82,14,17,{tipo:'whatsapp',whatsapp:'5531999999999',mensagem:'Olá! Vim pelo painel da loja 😊',instagram:'',link:'',rotulo:'Fale com a loja',cor:'#0A1E3C',fundo:'#FFFFFF'},{fundo:'#0A1E3C',raio:12}),
+    L('Aviso','texto',20,83,60,12,{texto:'Garanta já · Loja Center',cor:'#FFFFFF',tamanho:30,fonte:'Poppins',peso:700,sombra:true,al:'centro'})
+  ];
+}
+
+function carregar(){
+  try{
+    const j=JSON.parse(localStorage.getItem(LS));
+    if(j && Array.isArray(j.camadas)) return j;
+  }catch(e){}
+  return {v:1, orientacao:'horizontal', fundo:'#05070f', camadas:demoCamadas()};
+}
+
+/* ---------- dimensões do palco ---------- */
+const stageW=()=>1000;
+const stageH=()=> S.orientacao==='vertical' ? 1778 : 562.5;
+
+/* ---------- estilos da camada ---------- */
+function aplicarEstilo(el,cam){
+  el.style.left=cam.x+'%';
+  el.style.top=cam.y+'%';
+  el.style.width=cam.w+'%';
+  el.style.height=cam.h+'%';
+  el.style.opacity=(cam.opac??100)/100;
+  el.style.background=(cam.fundo&&cam.fundo!=='transparente')?cam.fundo:'transparent';
+  el.style.borderRadius=(cam.raio||0)+'px';
+  el.style.transform=cam.rot?`rotate(${cam.rot}deg)`:'none';
+}
+
+/* ---------- conteúdo por tipo ---------- */
+function faseVazia(txt){ return `<div class="fase-vazia">${esc(txt)}</div>`; }
+
+function enquadramentoVideo(c){
+  /* cobrir (padrão) preenche o quadro cortando o excesso — sempre uniforme */
+  if(c.ajuste==='conter') return 'contain';
+  if(c.ajuste==='preencher') return 'fill';
+  return 'cover';
+}
+
+function montarConteudo(cam,el,kiosk){
+  const c=cam.conteudo||{};
+  switch(cam.tipo){
+    case 'texto':{
+      el.innerHTML=`<div class="tv-texto" style="justify-content:${c.al==='esquerda'?'flex-start':c.al==='direita'?'flex-end':'center'};text-align:${c.al||'center'};color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-weight:${c.peso||800};font-size:${c.tamanho||60}px;${c.sombra===false?'':'text-shadow:0 4px 26px rgba(0,0,0,.5);'}">${esc(c.texto)||'Texto'}</div>`;
+      break;}
+    case 'letreiro':{
+      const nomeAnim=c.direcao==='direita'?'ltDir':'ltEsq';
+      const vel=Math.max(4,parseFloat(c.velocidade)||16);
+      el.innerHTML=`<div class="tv-letreiro"><div class="lt-faixa" style="animation:${nomeAnim} ${vel}s linear infinite"><span class="lt-item" style="color:${esc(c.cor||'#FFC98A')};font-family:'${esc(c.fonte||'Anton')}',sans-serif;font-size:${c.tamanho||32}px">${esc(c.texto)||'Letreiro'}</span><span class="lt-item" style="color:${esc(c.cor||'#FFC98A')};font-family:'${esc(c.fonte||'Anton')}',sans-serif;font-size:${c.tamanho||32}px">${esc(c.texto)||'Letreiro'}</span></div></div>`;
+      if(c.fundo&&c.fundo!=='transparente') el.style.background=c.fundo;
+      break;}
+    case 'carrossel':{
+      const imgs=Array.isArray(c.imagens)?c.imagens:[];
+      if(!imgs.length){ el.innerHTML=faseVazia('🖼️ Adicione imagens no painel'); break; }
+      el.innerHTML=`<div class="tv-carrossel">${imgs.map(u=>`<img src="${esc(u)}" alt="" data-u="${esc(u)}">`).join('')}</div>`;
+      const filhos=Array.from(el.querySelectorAll('img'));
+      let idx=0; filhos[0].classList.add('ativa');
+      const inter=Math.max(2,parseFloat(c.intervalo)||6)*1000;
+      const tm=setInterval(()=>{
+        filhos[idx].classList.remove('ativa');
+        idx=(idx+1)%filhos.length;
+        filhos[idx].classList.add('ativa');
+      },inter);
+      limpezas.push(()=>clearInterval(tm));
+      break;}
+    case 'imagem':{
+      el.innerHTML=c.url?`<div class="tv-imagem"><img src="${esc(c.url)}" alt="" style="object-fit:${c.ajuste==='conter'?'contain':'cover'}"></div>`:faseVazia('🌄 Configure a imagem no painel');
+      break;}
+    case 'video':{
+      const yt=youtubeId(c.url);
+      if(yt){
+        el.innerHTML=`<div class="tv-video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}?autoplay=1&mute=1&loop=1&playlist=${esc(yt)}&controls=0&modestbranding=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>`;
+      } else if(c.url){
+        el.innerHTML=`<div class="tv-video"><video src="${esc(c.url)}" autoplay loop playsinline ${c.mudo!==false?'muted':''} style="object-fit:${enquadramentoVideo(c)}"></video></div>`;
+        const v=el.querySelector('video'); v.play&&v.play().catch(()=>{});
+      } else el.innerHTML=faseVazia('🎬 Configure o vídeo no painel');
+      break;}
+    case 'relogio':{
+      el.innerHTML=`<div class="tv-relogio"><span class="rel-hora" data-f24="${c.formato24===false?'0':'1'}" style="color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-size:${c.tamanho||64}px"></span>${c.data!==false?`<span class="rel-data" style="color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-size:${Math.max(14,Math.round((c.tamanho||64)*0.24))}px"></span>`:''}</div>`;
+      break;}
+    case 'clima':{
+      el.innerHTML=`<div class="tv-clima" style="color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-size:${c.tamanho||30}px">${faseVazia('🌤️ Carregando clima…')}</div>`;
+      pincarClima(cam,el);
+      break;}
+    case 'qr':{
+      const dest=qrDestino(c);
+      el.innerHTML=`<div class="tv-qr">${dest?`<img src="${esc(qrImgURL(c))}" alt="QR Code">`:faseVazia('📱 Preencha o conteúdo do QR')}${c.rotulo?`<div class="qr-leg" style="color:${esc(c.cor||'#0A1E3C')};font-size:${Math.max(14,Math.round(cam.h*stageH()/100*0.16))}px">${esc(c.rotulo)}</div>`:''}</div>`;
+      break;}
+    case 'site':{
+      el.innerHTML=c.url?`<div class="tv-site"><iframe src="${esc(c.url)}" allow="autoplay"></iframe></div>`:faseVazia('🌐 Configure o endereço do site');
+      break;}
+  }
+}
+
+function construirCamada(cam,kiosk){
+  const el=document.createElement('div');
+  el.className='camada-el'; el.dataset.id=cam.id;
+  aplicarEstilo(el,cam);
+  if(cam.fundo==='transparente') el.style.background='transparent';
+  montarConteudo(cam,el,kiosk);
+  if(!kiosk && typeof montarAlcas==='function'){
+    if(editavel && selId===cam.id){
+      el.dataset.sel='1';
+      if(!cam.travada) montarAlcas(el);
+    }
+  }
+  return el;
+}
+
+/* ---------- clima (Open-Meteo, API aberta) ---------- */
+const CLIMA_MAP={0:['☀️','Céu limpo'],1:['🌤️','Sol predominante'],2:['⛅','Parcial nublado'],3:['☁️','Nublado'],
+  45:['🌫️','Nevoeiro'],48:['🌫️','Nevoeiro'],51:['🌦️','Garoa fraca'],53:['🌦️','Garoa'],55:['🌦️','Garoa forte'],
+  61:['🌧️','Chuva fraca'],63:['🌧️','Chuva'],65:['🌧️','Chuva forte'],66:['🌧️','Chuva congelante'],67:['🌧️','Chuva congelante'],
+  71:['🌨️','Neve fraca'],73:['🌨️','Neve'],75:['❄️','Neve forte'],77:['🌨️','Granizo'],
+  80:['🌦️','Pancadas leves'],81:['🌧️','Pancadas'],82:['⛈️','Pancadas fortes'],85:['🌨️','Neve'],86:['❄️','Neve forte'],
+  95:['⛈️','Tempestade'],96:['⛈️','Tempestade'],99:['⛈️','Tempestade']};
+const cacheClima=new Map();
+
+async function obterClima(lat,lon,dias){
+  const chave=`${lat},${lon},${dias}`;
+  const hit=cacheClima.get(chave);
+  if(hit&&Date.now()-hit.t<15*60*1000) return hit.dados;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=${clamp(Math.round(dias)||1,1,7)}&timezone=auto`;
+  const r=await fetch(u);
+  if(!r.ok) throw new Error('clima');
+  const j=await r.json();
+  cacheClima.set(chave,{t:Date.now(),dados:j});
+  return j;
+}
+
+function fmtDia(iso){
+  try{ return new Intl.DateTimeFormat('pt-BR',{weekday:'short'}).format(new Date(iso+'T12:00:00')).replace('.',''); }
+  catch(e){ return ''; }
+}
+
+async function pincarClima(cam,el){
+  const c=cam.conteudo||{};
+  const cor=esc(c.cor||'#FFFFFF');
+  const tamanho=c.tamanho||30;
+  const compacto=cam.h<20;
+  const nDias=compacto?0:Math.min(c.dias??3, cam.h<30?3:5);
+  let dados;
+  try{ dados=await obterClima(c.lat,c.lon,c.dias??3); }
+  catch(e){
+    el.innerHTML=`<div class="tv-clima" style="color:${cor};font-size:${tamanho}px">${faseVazia('📡 Clima indisponível agora')}</div>`;
+    return;
+  }
+  const cur=dados.current||{};
+  const em=CLIMA_MAP[cur.weather_code]||['🌡️','—'];
+  let html=`<div class="cl-atual">
+    <span class="cl-emoji">${em[0]}</span>
+    <div class="cl-info">
+      <span class="cl-temp" style="font-size:1.5em">${Math.round(cur.temperature_2m)}°C ${em[1]}</span>
+      ${c.sensacao!==false&&cur.apparent_temperature!=null?`<span class="cl-sens">Sensação ${Math.round(cur.apparent_temperature)}°C</span>`:''}
+      ${c.cidade?`<span class="cl-cid">📍 ${esc(c.cidade)}</span>`:''}
+    </div></div>`;
+  const daily=dados.daily||{};
+  if(nDias>0&&daily.time&&daily.time.length){
+    html+='<div class="cl-dias">'+daily.time.slice(0,nDias).map((d,i)=>{
+      const em2=CLIMA_MAP[daily.weather_code[i]]||['🌡️',''];
+      return `<div class="cl-dia"><span>${fmtDia(d)}</span><em>${em2[0]}</em><span>${Math.round(daily.temperature_2m_max[i])}° ${Math.round(daily.temperature_2m_min[i])}°</span></div>`;
+    }).join('')+'</div>';
+  }
+  el.innerHTML=`<div class="tv-clima" style="color:${cor};font-size:${tamanho}px">${html}</div>`;
+}
+
+/* ---------- QR Code e vídeo ---------- */
+function qrDestino(c){
+  if(!c) return '';
+  if(c.tipo==='whatsapp'){
+    const num=String(c.whatsapp||'').replace(/\D/g,'');
+    if(!num) return '';
+    return `https://wa.me/${num}${c.mensagem?`?text=${encodeURIComponent(c.mensagem)}`:''}`;
+  }
+  if(c.tipo==='instagram'){
+    const u=String(c.instagram||'').replace(/^@/,'').trim();
+    return u?`https://instagram.com/${u}`:'';
+  }
+  return String(c.link||'').trim();
+}
+function qrImgURL(c){
+  const d=encodeURIComponent(qrDestino(c)||'NeonPlay');
+  const cor=(c.cor||'#0A1E3C').replace('#',''), bg=(c.fundo||'#FFFFFF').replace('#','');
+  return `https://api.qrserver.com/v1/create-qr-code/?size=460x460&margin=10&data=${d}&color=${cor}&bgcolor=${bg}`;
+}
+function youtubeId(url){
+  const m=String(url||'').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+  return m?m[1]:'';
+}
+
+/* ---------- relógio ---------- */
+function tickRelogios(){
+  const d=new Date();
+  $$('.rel-hora').forEach(el=>{
+    el.textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',hour12:el.dataset.f24!=='1'});
+  });
+  $$('.rel-data').forEach(el=>{
+    el.textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+  });
+}
+
+/* ---------- toast ---------- */
+function aviso(msg,txtBtn,cb,ms=4500){
+  const cx=$('#toasts');
+  if(!cx) return;
+  const t=document.createElement('div');
+  t.className='toast';
+  const sp=document.createElement('span');
+  sp.textContent=msg;
+  t.appendChild(sp);
+  if(txtBtn){
+    const b=document.createElement('button');
+    b.className='btn mini'; b.textContent=txtBtn;
+    b.addEventListener('click',()=>{ if(cb) cb(); t.remove(); });
+    t.appendChild(b);
+  }
+  cx.appendChild(t);
+  setTimeout(()=>{ t.classList.add('saindo'); setTimeout(()=>t.remove(),320); },ms);
+}
+
+/* ---------- Supabase: sincronização entre painel e TVs ----------
+   Usa supabase-js v2 (CDN, carregado só ao conectar). Aceita chaves
+   "sb_publishable_…" e anon public — o teste é um SELECT em neon_config.
+   No PAINEL: sincroniza as alterações (push automático ao salvar).
+   No INDOOR: só lê, com polling a cada 6 s para acompanhar o painel. */
+const LS_NP_SUPA='neonplay_supabase';
+const SUPA_JS_CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+let supaCred={url:'',key:''};
+let supaCli=null;
+let nuvemOk=false, nuvemEstado='local', tmNuvem=null, nuvemEnviando=false, nuvemPendente=false;
+let idsEnviadas=[], ultimaChaveRemota=null, tmPollNuvem=null;
+
+function modoPainel(){ return window.NP_MODO!=='indoor'; }
+
+function carregarCredNuvem(){
+  try{
+    const j=JSON.parse(localStorage.getItem(LS_NP_SUPA));
+    if(j&&j.url&&j.key) supaCred={url:String(j.url),key:String(j.key)};
+  }catch(e){}
+}
+function salvarCredNuvem(){
+  try{ localStorage.setItem(LS_NP_SUPA,JSON.stringify(supaCred)); }catch(e){}
+}
+
+function atualizarBtnNuvem(){
+  const b=$('#btnNuvem');
+  if(!b) return;
+  b.innerHTML=nuvemOk
+    ? '☁️ <span class="txt">Supabase</span>'
+    : '☁️ <span class="txt">Conectar</span>';
+}
+
+function atualizarPillNuvem(estado){
+  if(estado) nuvemEstado=estado;
+  const p=$('#statusSalvo')||$('#inStatus');
+  if(!p) return;
+  p.classList.remove('nuvem','erro','alerta');
+  if(!nuvemOk||nuvemEstado==='local'){ p.innerHTML='<i></i>'+(modoPainel()?'Salvo':'Indoor local'); return; }
+  if(nuvemEstado==='enviando'||nuvemEstado==='verificando'){ p.classList.add('alerta'); p.innerHTML='<i></i>☁️ Enviando…'; return; }
+  if(nuvemEstado==='erro'){ p.classList.add('erro'); p.innerHTML='<i></i>⚠️ Salvo só aqui'; return; }
+  p.classList.add('nuvem');
+  p.innerHTML='<i></i>'+(modoPainel()?'☁️ Sincronizado':'☁️ Ao vivo');
+}
+
+function erroNuvem(msg){ const ex=new Error(msg); ex.npMsg=msg; return ex; }
+function msgErroNuvem(e){
+  if(e&&e.npMsg) return e.npMsg;
+  return 'Falha na comunicação com o Supabase — confira a URL, a chave e sua internet.';
+}
+
+function normalizarURL(u){
+  let s=String(u||'').trim().replace(/\s+/g,'');
+  if(!s) return '';
+  if(!/^https?:\/\//i.test(s)) s='https://'+s;
+  s=s.replace(/\/+$/,'');
+  s=s.replace(/\/rest(\/v1)?$/i,'');
+  return s;
+}
+
+let supaJSCarregando=null;
+function carregarSupaJS(){
+  if(window.supabase&&window.supabase.createClient) return Promise.resolve();
+  if(supaJSCarregando) return supaJSCarregando;
+  supaJSCarregando=new Promise((ok,falha)=>{
+    const s=document.createElement('script');
+    s.src=SUPA_JS_CDN;
+    let resolvido=false;
+    s.onload=()=>{ if(!resolvido){ resolvido=true; ok(); } };
+    s.onerror=()=>{ if(!resolvido){ resolvido=true; supaJSCarregando=null; falha(erroNuvem('Não consegui baixar a biblioteca do Supabase (cdn.jsdelivr.net) — verifique a internet e tente de novo.')); } };
+    document.head.appendChild(s);
+    setTimeout(()=>{ if(!resolvido){ resolvido=true; supaJSCarregando=null; falha(erroNuvem('A biblioteca do Supabase demorou demais para carregar — confira a internet e tente de novo.')); } },20000);
+  });
+  return supaJSCarregando;
+}
+
+async function criarClienteSupa(){
+  await carregarSupaJS();
+  try{
+    supaCli=window.supabase.createClient(supaCred.url,supaCred.key,{auth:{persistSession:false}});
+  }catch(e){
+    supaCli=null;
+    throw erroNuvem('URL do projeto inválida — deve ser algo como https://seuprojeto.supabase.co');
+  }
+  return supaCli;
+}
+
+function traduzErroSupa(erro){
+  const codigo=String((erro&&erro.code)||'');
+  const msg=String((erro&&erro.message)||erro||'');
+  const tudo=codigo+' '+msg;
+  if(/PGRST205|PGRST202|does not exist|Could not find the table|schema cache/i.test(tudo))
+    return erroNuvem('O projeto respondeu, mas as tabelas do NeonPlay ainda não existem lá — rode o arquivo supabase-neonplay.sql no SQL Editor e aguarde ~1 minuto.');
+  if(/PGRST301|Invalid API key|JWS|JWT|signature verification|InvalidJWT|apikey/i.test(tudo)||codigo==='401')
+    return erroNuvem('O Supabase recusou essa chave ('+(codigo||'401')+'). Use a chave "sb_publishable_…" (Settings → API keys) — ou a anon public — e confira se copiou inteira, sem espaços.');
+  if(/permission denied|row-level security|42501/i.test(tudo))
+    return erroNuvem('O Supabase bloqueou a operação pelas regras (RLS) — rode o supabase-neonplay.sql completo para criar as políticas.');
+  return erroNuvem('O Supabase respondeu: '+(codigo?codigo+' — ':'')+msg);
+}
+
+/* TESTE DE CONEXÃO: um select simples em neon_config */
+async function testarConexao(){
+  await criarClienteSupa();
+  let r;
+  try{
+    r=await supaCli.from('neon_config').select('id,orientacao,fundo,atualizado_em').eq('id',1).maybeSingle();
+  }catch(e){
+    throw erroNuvem('Não consegui falar com o projeto nessa URL — confira o endereço (termina em .supabase.co) e sua internet. ('+(e.message||'falha de rede')+')');
+  }
+  if(r&&r.error) throw traduzErroSupa(r.error);
+  return true;
+}
+
+function linhaParaCamada(r){
+  return {id:String(r.id), nome:r.nome||'Camada', tipo:r.tipo||'texto',
+    visivel:r.visivel!==false, travada:!!r.travada,
+    rot:+r.rot||0, opac:Math.round(r.opac==null?100:r.opac),
+    fundo:r.fundo||'transparente', raio:Math.round(r.raio||0),
+    x:+r.x||0, y:+r.y||0, w:+r.w||40, h:+r.h||20,
+    conteudo:(r.conteudo&&typeof r.conteudo==='object')?r.conteudo:{}};
+}
+
+async function nuvemCarregar(){
+  const [cfgR,camR]=await Promise.all([
+    supaCli.from('neon_config').select('*').eq('id',1).maybeSingle(),
+    supaCli.from('neon_camadas').select('*').order('ordem',{ascending:true}).limit(2000)
+  ]);
+  if(cfgR.error) throw traduzErroSupa(cfgR.error);
+  if(camR.error) throw traduzErroSupa(camR.error);
+  return {cfg:cfgR.data||null, camadas:camR.data||[]};
+}
+
+async function nuvemSalvar(){
+  const iso=new Date().toISOString();
+  const r1=await supaCli.from('neon_config').upsert({id:1,orientacao:S.orientacao,fundo:S.fundo,atualizado_em:iso});
+  if(r1.error) throw traduzErroSupa(r1.error);
+  const linhas=S.camadas.map((c,i)=>({
+    id:c.id, nome:c.nome||'Camada', tipo:c.tipo||'texto',
+    visivel:!!c.visivel, travada:!!c.travada,
+    rot:+c.rot||0, opac:Math.round(c.opac==null?100:c.opac),
+    fundo:c.fundo||'transparente', raio:Math.round(c.raio||0),
+    x:+c.x||0, y:+c.y||0, w:+c.w||40, h:+c.h||20,
+    ordem:i, conteudo:(c.conteudo&&typeof c.conteudo==='object')?c.conteudo:{},
+    atualizado_em:iso}));
+  const r2=await supaCli.from('neon_camadas').upsert(linhas);
+  if(r2.error) throw traduzErroSupa(r2.error);
+  const ids=linhas.map(l=>l.id);
+  const sumidas=idsEnviadas.filter(id=>!ids.includes(id));
+  if(sumidas.length){
+    const r3=await supaCli.from('neon_camadas').delete().in('id',sumidas);
+    if(r3.error) throw traduzErroSupa(r3.error);
+  }
+  idsEnviadas=ids;
+}
+
+function sincNuvem(){
+  if(!nuvemOk||!modoPainel()) return;
+  clearTimeout(tmNuvem);
+  tmNuvem=setTimeout(async()=>{
+    if(nuvemEnviando){ nuvemPendente=true; return; }
+    nuvemEnviando=true;
+    atualizarPillNuvem('enviando');
+    try{
+      await nuvemSalvar();
+      ultimaChaveRemota=null;   /* força re-sincronia da assinatura no próximo ciclo */
+      atualizarPillNuvem('ok');
+    }
+    catch(e){ atualizarPillNuvem('erro'); aviso('⚠️ '+msgErroNuvem(e)+' A alteração continua salva neste dispositivo.'); }
+    nuvemEnviando=false;
+    if(nuvemPendente){ nuvemPendente=false; sincNuvem(); }
+  },600);
+}
+
+function avisarChaveServidor(key){
+  let role='';
+  if(String(key).startsWith('sb_secret_')) role='secret';
+  else if(String(key).startsWith('eyJ')){
+    try{
+      const parte=key.split('.')[1];
+      const base64=parte.replace(/-/g,'+').replace(/_/g,'/');
+      role=(JSON.parse(decodeURIComponent(escape(atob(base64))))||{}).role||'';
+    }catch(e){}
+  }
+  if(role==='service_role'||role==='secret'){
+    aviso('⚠️ Essa chave é de SERVIDOR ('+(role==='secret'?'sb_secret_':'service_role')+') e dá acesso total ao projeto — não deveria ficar num arquivo que viaja entre TVs. Prefira a "sb_publishable_…". Vou usar mesmo assim.',undefined,undefined,6000);
+  }
+}
+
+/* assinatura do estado remoto: muda a cada gravação do painel */
+function chaveEstadoNuvem(cfg,camadas){
+  return JSON.stringify({c:(cfg||{}).atualizado_em||'', m:(camadas||[]).map(c=>String(c.id)+':'+String(c.atualizado_em||''))});
+}
+
+/* aplica os dados remotos no app atual (gancho definido em cada app) */
+function aplicarRemoto(remoto){
+  S={v:1,
+    orientacao:remoto.cfg&&remoto.cfg.orientacao==='vertical'?'vertical':'horizontal',
+    fundo:remoto.cfg&&remoto.cfg.fundo?remoto.cfg.fundo:'#05070f',
+    camadas:remoto.camadas.map(linhaParaCamada)};
+  ultimaChaveRemota=chaveEstadoNuvem(remoto.cfg,remoto.camadas);
+  aplicarEstadoRemoto();
+}
+
+/* POLL do indoor: acompanha o painel a cada 6 s */
+function iniciarPollNuvem(){
+  if(tmPollNuvem) return;
+  tmPollNuvem=setInterval(async()=>{
+    if(!nuvemOk) return;
+    try{
+      const r=await nuvemCarregar();
+      const chave=chaveEstadoNuvem(r.cfg,r.camadas);
+      if(chave!==ultimaChaveRemota){ aplicarRemoto(r); }
+    }catch(e){ /* rede caiu: mantém o que está na tela e tenta de novo */ }
+  },6000);
+}
+
+async function conectarNuvem(origem){
+  if(!supaCred.url||!supaCred.key){
+    const m='Preencha a URL e a chave do projeto.';
+    if(origem==='manual') return {ok:false,msg:m};
+    aviso(m); return {ok:false,msg:m};
+  }
+  supaCred.url=normalizarURL(supaCred.url);
+  supaCred.key=String(supaCred.key).trim();
+  avisarChaveServidor(supaCred.key);
+  atualizarPillNuvem('verificando');
+  try{
+    await testarConexao();
+    const remoto=await nuvemCarregar();
+    nuvemOk=true;
+    if(remoto.camadas.length>0||(remoto.cfg&&remoto.cfg.atualizado_em)){
+      aplicarRemoto(remoto);
+    }else if(modoPainel()){
+      await nuvemSalvar();
+    }else{
+      /* indoor com projeto vazio: mantém o estado local até o painel salvar */
+      ultimaChaveRemota=chaveEstadoNuvem(remoto.cfg,remoto.camadas);
+    }
+    idsEnviadas=S.camadas.map(c=>c.id);
+    atualizarBtnNuvem();
+    atualizarPillNuvem('ok');
+    if(!modoPainel()){ iniciarPollNuvem(); }
+    else aviso(origem==='manual'
+      ?'☁️ Conectado ao Supabase! Agora as alterações sincronizam sozinhas entre painel e TVs.'
+      :'☁️ Supabase conectado — painel sincronizado.');
+    return {ok:true};
+  }catch(e){
+    nuvemOk=false;
+    supaCli=null;
+    atualizarBtnNuvem();
+    atualizarPillNuvem('local');
+    const m=msgErroNuvem(e);
+    if(origem!=='manual') aviso('⚠️ '+m,undefined,undefined,6000);
+    return {ok:false,msg:m};
+  }
+}
+
+function desconectarNuvem(){
+  nuvemOk=false;
+  supaCred={url:'',key:''};
+  supaCli=null;
+  idsEnviadas=[];
+  clearTimeout(tmNuvem);
+  if(tmPollNuvem){ clearInterval(tmPollNuvem); tmPollNuvem=null; }
+  try{ localStorage.removeItem(LS_NP_SUPA); }catch(e){}
+  atualizarBtnNuvem();
+  atualizarPillNuvem('local');
+  aviso('Desconectado — este dispositivo volta a usar os dados locais (dados mantidos).');
+}
+
+/* link que abre o INDOOR já conectado (para a TV) */
+function urlIndoorComCredenciais(){
+  let base=location.href.split('#')[0].split('?')[0];
+  if(/neonplay-painel\.html/i.test(base)) base=base.replace(/neonplay-painel\.html[^\/]*$/i,'neonplay-indoor.html');
+  else base=base.replace(/\/?$/,'/neonplay-indoor.html');
+  const dados=btoa(unescape(encodeURIComponent(JSON.stringify({url:supaCred.url,key:supaCred.key}))));
+  return base+'#acesso='+dados;
+}
+
+function lerHashAcesso(){
+  const m=location.hash.match(/acesso=([^&]+)/);
+  if(!m) return false;
+  try{
+    const j=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+    if(j.url&&j.key){
+      supaCred={url:String(j.url),key:String(j.key)};
+      salvarCredNuvem();
+      location.hash='';
+      conectarNuvem('auto');
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+function iniciarSupabase(){
+  atualizarBtnNuvem();
+  if(lerHashAcesso()) return;
+  carregarCredNuvem();
+  if(supaCred.url&&supaCred.key){ conectarNuvem('auto'); }
+  else atualizarPillNuvem('local');
+}
+
+/* PWA: registra o service worker quando servido por http(s) */
+function registrarServiceWorker(){
+  if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+    navigator.serviceWorker.register('neonplay-sw.js').catch(()=>{});
+  }
+}
+
+/* upload de imagem para o Storage do Supabase (painel) */
+async function supaUploadArquivo(blob){
+  if(!supaCli) await criarClienteSupa();
+  const caminho='img-'+Date.now()+'-'+Math.random().toString(16).slice(2,8)+'.jpg';
+  const up=await supaCli.storage.from('neonplay-imagens').upload(caminho,blob,{contentType:'image/jpeg',cacheControl:'31536000'});
+  if(up.error) throw traduzErroSupa(up.error);
+  return supaCli.storage.from('neonplay-imagens').getPublicUrl(caminho).data.publicUrl;
+}
+
+/* ================= NeonPlay — APP INDOOR (TV) =================
+   Aparelho de exibição: sem editor, sem botões visíveis.
+   Carrega a tela do Supabase (via link de acesso ou credenciais
+   salvas) e acompanha o painel automaticamente (poll a cada 6 s).
+   Sem Supabase, mostra o que o painel salvou neste navegador. */
+
+window.NP_MODO='indoor';
+
+function renderIndoor(){
+  limparLimpezas();
+  const inn=$('#inInner');
+  inn.innerHTML='';
+  inn.style.background=S.fundo||'#05070f';
+  inn.style.width=stageW()+'px';
+  inn.style.height=stageH()+'px';
+  S.camadas.filter(c=>c.visivel!==false).forEach(c=>inn.appendChild(construirCamada(c,true)));
+}
+
+function encaixarIndoor(){
+  const W=stageW(), H=stageH();
+  const s=Math.min(window.innerWidth/W, window.innerHeight/H);
+  const p=$('#inPalco');
+  p.style.width=(W*s)+'px';
+  p.style.height=(H*s)+'px';
+  $('#inInner').style.transform=`scale(${s})`;
+}
+
+/* gancho do Supabase: dados remotos chegaram */
+function aplicarEstadoRemoto(){
+  renderIndoor();
+}
+
+/* sem nuvem: acompanha o painel salvo neste mesmo navegador */
+let ultimaChaveLocal=null;
+function iniciarPollLocal(){
+  ultimaChaveLocal=localStorage.getItem(LS);
+  setInterval(()=>{
+    if(nuvemOk) return;
+    try{
+      const j=localStorage.getItem(LS);
+      if(j&&j!==ultimaChaveLocal){
+        ultimaChaveLocal=j;
+        const d=JSON.parse(j);
+        if(d&&Array.isArray(d.camadas)){ S=d; renderIndoor(); }
+      }
+    }catch(e){}
+  },6000);
+}
+
+/* cursor e controles somem depois de 4 s sem mouse */
+let tmMouseIn=null;
+function acordouIndoor(){
+  document.body.classList.remove('sem-mouse');
+  clearTimeout(tmMouseIn);
+  tmMouseIn=setTimeout(()=>document.body.classList.add('sem-mouse'),4000);
+}
+
+function initIndoor(){
+  S=carregar();
+  renderIndoor();
+  encaixarIndoor();
+  tickRelogios();
+  setInterval(tickRelogios,1000);
+  new ResizeObserver(encaixarIndoor).observe($('#inWrap'));
+  window.addEventListener('resize',encaixarIndoor);
+  $('#btnInCheia').addEventListener('click',()=>{
+    if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+    else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+  });
+  window.addEventListener('mousemove',acordouIndoor);
+  window.addEventListener('pointerdown',acordouIndoor);
+  acordouIndoor();
+  iniciarPollLocal();
+  registrarServiceWorker();
+  atualizarPillNuvem('local');
+  iniciarSupabase();
+}
+initIndoor();
+</script>
+</body>
+</html>
