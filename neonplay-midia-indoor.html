@@ -44,6 +44,9 @@ button{font-family:inherit}
 .pilula{font-size:12px;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--borda);color:var(--texto2);display:inline-flex;align-items:center;gap:7px}
 .pilula i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
 .pilula.salvando i{background:var(--alerta)}
+.pilula.nuvem i{background:var(--acc2)}
+.pilula.erro i{background:var(--perigo)}
+.pilula.alerta i{background:var(--alerta)}
 
 /* ---------- botões ---------- */
 .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:11px;
@@ -260,6 +263,7 @@ button{font-family:inherit}
     <button class="btn btn-icone" id="btnResetar" title="Começar do zero (apaga tudo)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
     </button>
+    <button class="btn" id="btnNuvem">☁️ <span class="txt">Conectar</span></button>
     <button class="btn btn-trava" id="btnTrava"></button>
     <button class="btn btn-primario" id="btnTV">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="7 4 20 12 7 20"/></svg>
@@ -391,7 +395,9 @@ function salvar(){
   tmSalvo=setTimeout(()=>{
     try{ localStorage.setItem(LS, JSON.stringify(S)); }
     catch(e){ aviso('⚠️ Armazenamento do navegador cheio — prefira links de imagem em vez de arquivos grandes.'); }
-    statusPill.classList.remove('salvando'); statusPill.innerHTML='<i></i>Salvo';
+    statusPill.classList.remove('salvando');
+    sincNuvem();
+    atualizarPillNuvem(nuvemOk?'ok':'local');
   },350);
 }
 
@@ -982,27 +988,39 @@ function comandoProps(cmd,btn){
   else if(cmd==='buscarcidade'){ modalBuscarCidade(cam); }
 }
 
-/* upload de imagem com compressão */
+/* upload de imagem: comprime e, se conectado, envia ao Supabase */
+function lerImagemComprimida(file,cb){
+  const img=new Image();
+  const url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const max=1600;
+    const fator=Math.min(1,max/Math.max(img.width,img.height));
+    const w=Math.max(1,Math.round(img.width*fator)), h=Math.max(1,Math.round(img.height*fator));
+    const cv=document.createElement('canvas');
+    cv.width=w; cv.height=h;
+    cv.getContext('2d').drawImage(img,0,0,w,h);
+    URL.revokeObjectURL(url);
+    const dataURL=cv.toDataURL('image/jpeg',.85);
+    try{ cv.toBlob(b=>cb(dataURL,b),'image/jpeg',.85); }
+    catch(e){ cb(dataURL,null); }
+  };
+  img.onerror=()=>{ URL.revokeObjectURL(url); aviso('Não foi possível ler essa imagem.'); };
+  img.src=url;
+}
+
 function pedirImagem(cb){
   const inp=$('#inputImg');
   inp.onchange=()=>{
     const f=inp.files&&inp.files[0];
     inp.value='';
     if(!f) return;
-    const img=new Image();
-    const url=URL.createObjectURL(f);
-    img.onload=()=>{
-      const max=1600;
-      const fator=Math.min(1,max/Math.max(img.width,img.height));
-      const w=Math.max(1,Math.round(img.width*fator)), h=Math.max(1,Math.round(img.height*fator));
-      const cv=document.createElement('canvas');
-      cv.width=w; cv.height=h;
-      cv.getContext('2d').drawImage(img,0,0,w,h);
-      URL.revokeObjectURL(url);
-      cb(cv.toDataURL('image/jpeg',.85));
-    };
-    img.onerror=()=>{ URL.revokeObjectURL(url); aviso('Não foi possível ler essa imagem.'); };
-    img.src=url;
+    lerImagemComprimida(f,(dataURL,blob)=>{
+      if(!nuvemOk||!blob){ cb(dataURL); return; }
+      aviso('☁️ Enviando imagem ao Supabase…',undefined,undefined,2000);
+      supaUploadArquivo(blob)
+        .then(u=>{ cb(u); aviso('Imagem salva no Supabase ✅'); })
+        .catch(()=>{ aviso('⚠️ Não consegui enviar ao Supabase — a imagem fica salva só neste dispositivo.'); cb(dataURL); });
+    });
   };
   inp.click();
 }
@@ -1094,6 +1112,254 @@ function aviso(msg,txtBtn,cb,ms=4500){
   }
   $('#toasts').appendChild(t);
   setTimeout(()=>{ t.classList.add('saindo'); setTimeout(()=>t.remove(),320); },ms);
+}
+
+/* ---------- Supabase: sincronização entre painel e TVs ---------- */
+const LS_NP_SUPA='neonplay_supabase';
+let supaCred={url:'',key:''};
+let nuvemOk=false, nuvemEstado='local', tmNuvem=null, nuvemEnviando=false, nuvemPendente=false;
+let idsEnviadas=[];
+
+function carregarCredNuvem(){
+  try{
+    const j=JSON.parse(localStorage.getItem(LS_NP_SUPA));
+    if(j&&j.url&&j.key) supaCred={url:String(j.url),key:String(j.key)};
+  }catch(e){}
+}
+function salvarCredNuvem(){
+  try{ localStorage.setItem(LS_NP_SUPA,JSON.stringify(supaCred)); }catch(e){}
+}
+
+function atualizarBtnNuvem(){
+  $('#btnNuvem').innerHTML=nuvemOk
+    ? '☁️ <span class="txt">Supabase</span>'
+    : '☁️ <span class="txt">Conectar</span>';
+}
+
+function atualizarPillNuvem(estado){
+  if(estado) nuvemEstado=estado;
+  const p=statusPill;
+  p.classList.remove('nuvem','erro','alerta');
+  if(!nuvemOk||nuvemEstado==='local'){ p.innerHTML='<i></i>Salvo'; return; }
+  if(nuvemEstado==='enviando'||nuvemEstado==='verificando'){ p.classList.add('alerta'); p.innerHTML='<i></i>☁️ Enviando…'; return; }
+  if(nuvemEstado==='erro'){ p.classList.add('erro'); p.innerHTML='<i></i>⚠️ Salvo só aqui'; return; }
+  p.classList.add('nuvem'); p.innerHTML='<i></i>☁️ Sincronizado';
+}
+
+function cabSupa(extra){
+  return Object.assign({
+    apikey:supaCred.key,
+    Authorization:'Bearer '+supaCred.key,
+    'Content-Type':'application/json'
+  },extra||{});
+}
+
+function msgErroNuvem(e){
+  if(e&&e.npMsg) return e.npMsg;
+  return 'Falha na comunicação com o Supabase — confira a URL, a chave e sua internet.';
+}
+function erroNuvem(msg){ const ex=new Error(msg); ex.npMsg=msg; return ex; }
+
+async function testarConexao(){
+  let r;
+  try{
+    r=await fetch(supaCred.url+'/rest/v1/neon_config?select=id&id=eq.1',{headers:cabSupa()});
+  }catch(e){ throw erroNuvem('Não encontrei o projeto nessa URL — confira o endereço (termina em .supabase.co) e sua internet.'); }
+  if(r.status===401||r.status===403) throw erroNuvem('Chave recusada — confira se copiou a chave "anon public" (Settings → API).');
+  if(r.status===404||r.status===400) throw erroNuvem('O projeto respondeu, mas a tabela neon_config não existe ainda — rode o arquivo supabase-neonplay.sql no SQL Editor primeiro.');
+  if(!r.ok) throw erroNuvem('O Supabase respondeu com erro '+r.status+'.');
+  return true;
+}
+
+function linhaParaCamada(r){
+  return {id:String(r.id), nome:r.nome||'Camada', tipo:r.tipo||'texto',
+    visivel:r.visivel!==false, travada:!!r.travada,
+    rot:+r.rot||0, opac:Math.round(r.opac==null?100:r.opac),
+    fundo:r.fundo||'transparente', raio:Math.round(r.raio||0),
+    x:+r.x||0, y:+r.y||0, w:+r.w||40, h:+r.h||20,
+    conteudo:(r.conteudo&&typeof r.conteudo==='object')?r.conteudo:{}};
+}
+
+async function nuvemCarregar(){
+  const [rc,rl]=await Promise.all([
+    fetch(supaCred.url+'/rest/v1/neon_config?select=*&id=eq.1',{headers:cabSupa()}),
+    fetch(supaCred.url+'/rest/v1/neon_camadas?select=id,nome,tipo,visivel,travada,rot,opac,fundo,raio,x,y,w,h,ordem,conteudo&order=ordem.asc',{headers:cabSupa()})
+  ]);
+  if(!rc.ok||!rl.ok) throw erroNuvem('Não consegui ler os dados do Supabase (erro '+(!rc.ok?rc.status:rl.status)+').');
+  const cfg=(await rc.json())[0]||null;
+  const camadas=await rl.json();
+  return {cfg,camadas};
+}
+
+async function nuvemSalvar(){
+  const iso=new Date().toISOString();
+  const corpoCfg=[{id:1,orientacao:S.orientacao,fundo:S.fundo,atualizado_em:iso}];
+  const r1=await fetch(supaCred.url+'/rest/v1/neon_config?on_conflict=id',{
+    method:'POST', headers:cabSupa({'Prefer':'resolution=merge-duplicates'}),
+    body:JSON.stringify(corpoCfg)});
+  if(!r1.ok) throw erroNuvem('Não consegui salvar a configuração (erro '+r1.status+').');
+  const linhas=S.camadas.map((c,i)=>({
+    id:c.id, nome:c.nome||'Camada', tipo:c.tipo||'texto',
+    visivel:!!c.visivel, travada:!!c.travada,
+    rot:+c.rot||0, opac:Math.round(c.opac==null?100:c.opac),
+    fundo:c.fundo||'transparente', raio:Math.round(c.raio||0),
+    x:+c.x||0, y:+c.y||0, w:+c.w||40, h:+c.h||20,
+    ordem:i, conteudo:(c.conteudo&&typeof c.conteudo==='object')?c.conteudo:{},
+    atualizado_em:iso}));
+  const r2=await fetch(supaCred.url+'/rest/v1/neon_camadas?on_conflict=id',{
+    method:'POST', headers:cabSupa({'Prefer':'resolution=merge-duplicates'}),
+    body:JSON.stringify(linhas)});
+  if(!r2.ok) throw erroNuvem('Não consegui salvar as camadas (erro '+r2.status+').');
+  const ids=linhas.map(l=>l.id);
+  const sumidas=idsEnviadas.filter(id=>!ids.includes(id));
+  for(const id of sumidas){
+    try{ await fetch(supaCred.url+'/rest/v1/neon_camadas?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:cabSupa()}); }catch(e){}
+  }
+  idsEnviadas=ids;
+}
+
+function sincNuvem(){
+  if(!nuvemOk) return;
+  clearTimeout(tmNuvem);
+  tmNuvem=setTimeout(async()=>{
+    if(nuvemEnviando){ nuvemPendente=true; return; }
+    nuvemEnviando=true;
+    atualizarPillNuvem('enviando');
+    try{ await nuvemSalvar(); atualizarPillNuvem('ok'); }
+    catch(e){ atualizarPillNuvem('erro'); aviso('⚠️ '+msgErroNuvem(e)+' A alteração continua salva neste dispositivo.'); }
+    nuvemEnviando=false;
+    if(nuvemPendente){ nuvemPendente=false; sincNuvem(); }
+  },600);
+}
+
+async function conectarNuvem(origem){
+  if(!supaCred.url||!supaCred.key){ aviso('Preencha a URL e a chave do projeto.'); return false; }
+  supaCred.url=supaCred.url.trim().replace(/\/+$/,'');
+  supaCred.key=supaCred.key.trim();
+  atualizarPillNuvem('verificando');
+  try{
+    await testarConexao();
+    const remoto=await nuvemCarregar();
+    nuvemOk=true;
+    if(remoto.camadas.length>0||(remoto.cfg&&remoto.cfg.atualizado_em)){
+      S={v:1,
+        orientacao:remoto.cfg&&remoto.cfg.orientacao==='vertical'?'vertical':'horizontal',
+        fundo:remoto.cfg&&remoto.cfg.fundo?remoto.cfg.fundo:'#05070f',
+        camadas:remoto.camadas.map(linhaParaCamada)};
+      selId=null;
+      travar();
+      encaixarPalco();
+      renderTudo();
+    }else{
+      await nuvemSalvar();
+    }
+    idsEnviadas=S.camadas.map(c=>c.id);
+    atualizarBtnNuvem();
+    atualizarPillNuvem('ok');
+    aviso(origem==='manual'
+      ?'☁️ Conectado ao Supabase! Agora as alterações sincronizam sozinhas entre painel e TVs.'
+      :'☁️ Supabase conectado — painel sincronizado.');
+    return true;
+  }catch(e){
+    nuvemOk=false;
+    atualizarBtnNuvem();
+    atualizarPillNuvem('local');
+    aviso('⚠️ '+msgErroNuvem(e),6000);
+    return false;
+  }
+}
+
+function desconectarNuvem(){
+  nuvemOk=false;
+  supaCred={url:'',key:''};
+  idsEnviadas=[];
+  clearTimeout(tmNuvem);
+  try{ localStorage.removeItem(LS_NP_SUPA); }catch(e){}
+  atualizarBtnNuvem();
+  atualizarPillNuvem('local');
+  aviso('Desconectado — o painel volta a salvar só neste dispositivo (dados mantidos).');
+}
+
+function modalConexao(){
+  abrirModal(`
+    <h3>☁️ Conectar ao Supabase</h3>
+    <p>Um projeto Supabase faz o painel e todas as TVs mostrarem <b>a mesma tela sempre</b>: mudou aqui, muda lá — e as imagens enviadas ficam salvas na nuvem.</p>
+    <div class="nota" style="margin-top:8px"><b>Preparação (uma vez só):</b> no Supabase, abra <b>SQL Editor → New query</b>, cole o arquivo <b>supabase-neonplay.sql</b> e clique em <b>Run</b>. Depois, em <b>Settings → API</b>, copie a <b>Project URL</b> e a chave <b>anon public</b>.</div>
+    <div class="campo" style="margin-top:12px"><label>URL do projeto</label><input type="text" id="cfgUrl" placeholder="https://seuprojeto.supabase.co" value="${esc(supaCred.url)}"></div>
+    <div class="campo" style="margin-top:8px"><label>Chave anônima (anon public)</label><input type="text" id="cfgKey" placeholder="eyJhbGciOi…" value="${esc(supaCred.key)}"></div>
+    <div class="acoes-linha" style="margin-top:12px">
+      <button class="btn btn-primario" id="cfgConectar">Testar e conectar</button>
+      ${nuvemOk?'<button class="btn btn-perigo" id="cfgDesconectar">Desconectar</button>':''}
+    </div>
+    ${nuvemOk?'<div class="nota" style="margin-top:10px">✅ Conectado agora: <b>'+esc(supaCred.url)+'</b></div>':''}
+    <div class="acoes-linha" style="margin-top:10px">
+      <button class="btn" id="cfgLink">🔗 Copiar link de acesso</button>
+    </div>
+    <div class="nota" style="margin-top:8px">O link de acesso abre o painel em qualquer dispositivo (TV, celular) já conectado ao mesmo projeto — sem digitar chave. A chave anon é pública por design: a proteção real são as regras (RLS) criadas pelo SQL.</div>`);
+  $('#cfgConectar').addEventListener('click',async()=>{
+    const u=$('#cfgUrl').value.trim(), k=$('#cfgKey').value.trim();
+    if(!u||!k){ aviso('Preencha a URL e a chave.'); return; }
+    if(!/^https?:\/\//i.test(u)){ aviso('A URL começa com https:// — exemplo: https://seuprojeto.supabase.co'); return; }
+    supaCred={url:u,key:k};
+    const ok=await conectarNuvem('manual');
+    if(ok){ salvarCredNuvem(); fecharModal(); }
+  });
+  const d=$('#cfgDesconectar');
+  if(d) d.addEventListener('click',()=>{ desconectarNuvem(); fecharModal(); });
+  $('#cfgLink').addEventListener('click',()=>{
+    if(!nuvemOk&&!supaCred.url){ aviso('Conecte ao Supabase primeiro.'); return; }
+    const dados=btoa(unescape(encodeURIComponent(JSON.stringify({url:supaCred.url,key:supaCred.key}))));
+    const link=location.href.split('#')[0]+'#acesso='+dados;
+    const copiar=()=>{
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(link).then(()=>aviso('🔗 Link copiado! Abra na TV/celular e ele conecta sozinho.'))
+          .catch(()=>fallback());
+      } else fallback();
+      function fallback(){
+        const t=document.createElement('textarea');
+        t.value=link; document.body.appendChild(t); t.select();
+        try{ document.execCommand('copy'); aviso('🔗 Link copiado! Abra na TV/celular e ele conecta sozinho.'); }
+        catch(e){ aviso('Não consegui copiar automaticamente — o link está no console (F12).'); console.log(link); }
+        t.remove();
+      }
+    };
+    copiar();
+  });
+}
+
+function lerHashAcesso(){
+  const m=location.hash.match(/acesso=([^&]+)/);
+  if(!m) return false;
+  try{
+    const j=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+    if(j.url&&j.key){
+      supaCred={url:String(j.url),key:String(j.key)};
+      salvarCredNuvem();
+      location.hash='';
+      conectarNuvem('auto');
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+function iniciarSupabase(){
+  atualizarBtnNuvem();
+  if(lerHashAcesso()) return;
+  carregarCredNuvem();
+  if(supaCred.url&&supaCred.key){ conectarNuvem('auto'); }
+  else atualizarPillNuvem('local');
+}
+
+/* upload de imagem para o Storage do Supabase */
+async function supaUploadArquivo(blob){
+  const caminho='img-'+Date.now()+'-'+Math.random().toString(16).slice(2,8)+'.jpg';
+  const r=await fetch(supaCred.url+'/storage/v1/object/neonplay-imagens/'+caminho,{
+    method:'POST',
+    headers:{apikey:supaCred.key,Authorization:'Bearer '+supaCred.key,'Content-Type':'image/jpeg'},
+    body:blob});
+  if(!r.ok) throw erroNuvem('O Supabase recusou o upload (erro '+r.status+').');
+  return supaCred.url+'/storage/v1/object/public/neonplay-imagens/'+caminho;
 }
 
 /* ---------- clima (Open-Meteo, API aberta) ---------- */
@@ -1468,6 +1734,7 @@ function ligarEventos(){
   $('#btnExportar').addEventListener('click',exportarConfig);
   $('#btnImportar').addEventListener('click',()=>$('#inputImport').click());
   $('#btnResetar').addEventListener('click',modalReset);
+  $('#btnNuvem').addEventListener('click',modalConexao);
   $('#inputImport').addEventListener('change',e=>{
     const f=e.target.files&&e.target.files[0];
     e.target.value='';
@@ -1493,6 +1760,8 @@ function init(){
     if(tvAberta) encaixarTV();
   }).observe($('#palcoArea'));
   window.addEventListener('resize',()=>{ if(tvAberta) encaixarTV(); });
+  atualizarBtnNuvem();
+  iniciarSupabase();
 }
 init();
 </script>
