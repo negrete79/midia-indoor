@@ -1114,9 +1114,15 @@ function aviso(msg,txtBtn,cb,ms=4500){
   setTimeout(()=>{ t.classList.add('saindo'); setTimeout(()=>t.remove(),320); },ms);
 }
 
-/* ---------- Supabase: sincronização entre painel e TVs ---------- */
+/* ---------- Supabase: sincronização entre painel e TVs ----------
+   Usa a biblioteca oficial supabase-js (v2, carregada do CDN só na
+   hora de conectar). Aceita as chaves novas "sb_publishable_…" e as
+   anon public antigas (eyJ…), sem nenhuma validação manual de JWT:
+   o teste de conexão é simplesmente um SELECT na tabela neon_config. */
 const LS_NP_SUPA='neonplay_supabase';
+const SUPA_JS_CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 let supaCred={url:'',key:''};
+let supaCli=null;
 let nuvemOk=false, nuvemEstado='local', tmNuvem=null, nuvemEnviando=false, nuvemPendente=false;
 let idsEnviadas=[];
 
@@ -1146,28 +1152,74 @@ function atualizarPillNuvem(estado){
   p.classList.add('nuvem'); p.innerHTML='<i></i>☁️ Sincronizado';
 }
 
-function cabSupa(extra){
-  return Object.assign({
-    apikey:supaCred.key,
-    Authorization:'Bearer '+supaCred.key,
-    'Content-Type':'application/json'
-  },extra||{});
-}
-
+function erroNuvem(msg){ const ex=new Error(msg); ex.npMsg=msg; return ex; }
 function msgErroNuvem(e){
   if(e&&e.npMsg) return e.npMsg;
   return 'Falha na comunicação com o Supabase — confira a URL, a chave e sua internet.';
 }
-function erroNuvem(msg){ const ex=new Error(msg); ex.npMsg=msg; return ex; }
 
+/* limpa o que o usuário colar no campo de URL */
+function normalizarURL(u){
+  let s=String(u||'').trim().replace(/\s+/g,'');
+  if(!s) return '';
+  if(!/^https?:\/\//i.test(s)) s='https://'+s;
+  s=s.replace(/\/+$/,'');
+  s=s.replace(/\/rest(\/v1)?$/i,'');   /* colou a URL do endpoint em vez da do projeto */
+  return s;
+}
+
+/* carrega o supabase-js do CDN só quando for conectar */
+let supaJSCarregando=null;
+function carregarSupaJS(){
+  if(window.supabase&&window.supabase.createClient) return Promise.resolve();
+  if(supaJSCarregando) return supaJSCarregando;
+  supaJSCarregando=new Promise((ok,falha)=>{
+    const s=document.createElement('script');
+    s.src=SUPA_JS_CDN;
+    let resolvido=false;
+    s.onload=()=>{ if(!resolvido){ resolvido=true; ok(); } };
+    s.onerror=()=>{ if(!resolvido){ resolvido=true; supaJSCarregando=null; falha(erroNuvem('Não consegui baixar a biblioteca do Supabase (cdn.jsdelivr.net) — verifique a internet e tente de novo.')); } };
+    document.head.appendChild(s);
+    setTimeout(()=>{ if(!resolvido){ resolvido=true; supaJSCarregando=null; falha(erroNuvem('A biblioteca do Supabase demorou demais para carregar — confira a internet e tente de novo.')); } },20000);
+  });
+  return supaJSCarregando;
+}
+
+async function criarClienteSupa(){
+  await carregarSupaJS();
+  try{
+    supaCli=window.supabase.createClient(supaCred.url,supaCred.key,{auth:{persistSession:false}});
+  }catch(e){
+    supaCli=null;
+    throw erroNuvem('URL do projeto inválida — deve ser algo como https://seuprojeto.supabase.co');
+  }
+  return supaCli;
+}
+
+/* traduz erros do supabase-js para mensagens acionáveis */
+function traduzErroSupa(erro){
+  const codigo=String((erro&&erro.code)||'');
+  const msg=String((erro&&erro.message)||erro||'');
+  const tudo=codigo+' '+msg;
+  if(/PGRST205|PGRST202|does not exist|Could not find the table|schema cache/i.test(tudo))
+    return erroNuvem('O projeto respondeu, mas as tabelas do NeonPlay ainda não existem lá — rode o arquivo supabase-neonplay.sql no SQL Editor e aguarde ~1 minuto.');
+  if(/PGRST301|Invalid API key|JWS|JWT|signature verification|InvalidJWT|apikey/i.test(tudo)||codigo==='401')
+    return erroNuvem('O Supabase recusou essa chave ('+(codigo||'401')+'). Use a chave "sb_publishable_…" (Settings → API keys) — ou a anon public — e confira se copiou inteira, sem espaços.');
+  if(/permission denied|row-level security|42501/i.test(tudo))
+    return erroNuvem('O Supabase bloqueou a operação pelas regras (RLS) — rode o supabase-neonplay.sql completo para criar as políticas.');
+  return erroNuvem('O Supabase respondeu: '+(codigo?codigo+' — ':'')+msg);
+}
+
+/* TESTE DE CONEXÃO: um select simples em neon_config (sem validar chave na mão) */
 async function testarConexao(){
+  await criarClienteSupa();
   let r;
   try{
-    r=await fetch(supaCred.url+'/rest/v1/neon_config?select=id&id=eq.1',{headers:cabSupa()});
-  }catch(e){ throw erroNuvem('Não encontrei o projeto nessa URL — confira o endereço (termina em .supabase.co) e sua internet.'); }
-  if(r.status===401||r.status===403) throw erroNuvem('Chave recusada — confira se copiou a chave "anon public" (Settings → API).');
-  if(r.status===404||r.status===400) throw erroNuvem('O projeto respondeu, mas a tabela neon_config não existe ainda — rode o arquivo supabase-neonplay.sql no SQL Editor primeiro.');
-  if(!r.ok) throw erroNuvem('O Supabase respondeu com erro '+r.status+'.');
+    r=await supaCli.from('neon_config').select('id,orientacao,fundo,atualizado_em').eq('id',1).maybeSingle();
+  }catch(e){
+    throw erroNuvem('Não consegui falar com o projeto nessa URL — confira o endereço (termina em .supabase.co) e sua internet. ('+(e.message||'falha de rede')+')');
+  }
+  if(r&&r.error) throw traduzErroSupa(r.error);
   return true;
 }
 
@@ -1181,23 +1233,19 @@ function linhaParaCamada(r){
 }
 
 async function nuvemCarregar(){
-  const [rc,rl]=await Promise.all([
-    fetch(supaCred.url+'/rest/v1/neon_config?select=*&id=eq.1',{headers:cabSupa()}),
-    fetch(supaCred.url+'/rest/v1/neon_camadas?select=id,nome,tipo,visivel,travada,rot,opac,fundo,raio,x,y,w,h,ordem,conteudo&order=ordem.asc',{headers:cabSupa()})
+  const [cfgR,camR]=await Promise.all([
+    supaCli.from('neon_config').select('*').eq('id',1).maybeSingle(),
+    supaCli.from('neon_camadas').select('*').order('ordem',{ascending:true}).limit(2000)
   ]);
-  if(!rc.ok||!rl.ok) throw erroNuvem('Não consegui ler os dados do Supabase (erro '+(!rc.ok?rc.status:rl.status)+').');
-  const cfg=(await rc.json())[0]||null;
-  const camadas=await rl.json();
-  return {cfg,camadas};
+  if(cfgR.error) throw traduzErroSupa(cfgR.error);
+  if(camR.error) throw traduzErroSupa(camR.error);
+  return {cfg:cfgR.data||null, camadas:camR.data||[]};
 }
 
 async function nuvemSalvar(){
   const iso=new Date().toISOString();
-  const corpoCfg=[{id:1,orientacao:S.orientacao,fundo:S.fundo,atualizado_em:iso}];
-  const r1=await fetch(supaCred.url+'/rest/v1/neon_config?on_conflict=id',{
-    method:'POST', headers:cabSupa({'Prefer':'resolution=merge-duplicates'}),
-    body:JSON.stringify(corpoCfg)});
-  if(!r1.ok) throw erroNuvem('Não consegui salvar a configuração (erro '+r1.status+').');
+  const r1=await supaCli.from('neon_config').upsert({id:1,orientacao:S.orientacao,fundo:S.fundo,atualizado_em:iso});
+  if(r1.error) throw traduzErroSupa(r1.error);
   const linhas=S.camadas.map((c,i)=>({
     id:c.id, nome:c.nome||'Camada', tipo:c.tipo||'texto',
     visivel:!!c.visivel, travada:!!c.travada,
@@ -1206,14 +1254,13 @@ async function nuvemSalvar(){
     x:+c.x||0, y:+c.y||0, w:+c.w||40, h:+c.h||20,
     ordem:i, conteudo:(c.conteudo&&typeof c.conteudo==='object')?c.conteudo:{},
     atualizado_em:iso}));
-  const r2=await fetch(supaCred.url+'/rest/v1/neon_camadas?on_conflict=id',{
-    method:'POST', headers:cabSupa({'Prefer':'resolution=merge-duplicates'}),
-    body:JSON.stringify(linhas)});
-  if(!r2.ok) throw erroNuvem('Não consegui salvar as camadas (erro '+r2.status+').');
+  const r2=await supaCli.from('neon_camadas').upsert(linhas);
+  if(r2.error) throw traduzErroSupa(r2.error);
   const ids=linhas.map(l=>l.id);
   const sumidas=idsEnviadas.filter(id=>!ids.includes(id));
-  for(const id of sumidas){
-    try{ await fetch(supaCred.url+'/rest/v1/neon_camadas?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:cabSupa()}); }catch(e){}
+  if(sumidas.length){
+    const r3=await supaCli.from('neon_camadas').delete().in('id',sumidas);
+    if(r3.error) throw traduzErroSupa(r3.error);
   }
   idsEnviadas=ids;
 }
@@ -1232,10 +1279,32 @@ function sincNuvem(){
   },600);
 }
 
+/* avisa (sem bloquear) se a chave colada é de servidor — não é validação, só leitura do campo "role" */
+function avisarChaveServidor(key){
+  let role='';
+  if(String(key).startsWith('sb_secret_')) role='secret';
+  else if(String(key).startsWith('eyJ')){
+    try{
+      const parte=key.split('.')[1];
+      const base64=parte.replace(/-/g,'+').replace(/_/g,'/');
+      role=(JSON.parse(decodeURIComponent(escape(atob(base64))))||{}).role||'';
+    }catch(e){}
+  }
+  if(role==='service_role'||role==='secret'){
+    aviso('⚠️ Essa chave é de SERVIDOR ('+(role==='secret'?'sb_secret_':'service_role')+') e dá acesso total ao projeto — não deveria ficar num arquivo que viaja entre TVs. Prefira a "sb_publishable_…". Vou usar mesmo assim.',undefined,undefined,6000);
+  }
+}
+
+/* conecta: testar (select em neon_config) → carregar remoto (ou subir local) */
 async function conectarNuvem(origem){
-  if(!supaCred.url||!supaCred.key){ aviso('Preencha a URL e a chave do projeto.'); return false; }
-  supaCred.url=supaCred.url.trim().replace(/\/+$/,'');
-  supaCred.key=supaCred.key.trim();
+  if(!supaCred.url||!supaCred.key){
+    const m='Preencha a URL e a chave do projeto.';
+    if(origem==='manual') return {ok:false,msg:m};
+    aviso(m); return {ok:false,msg:m};
+  }
+  supaCred.url=normalizarURL(supaCred.url);
+  supaCred.key=String(supaCred.key).trim();
+  avisarChaveServidor(supaCred.key);
   atualizarPillNuvem('verificando');
   try{
     await testarConexao();
@@ -1259,19 +1328,22 @@ async function conectarNuvem(origem){
     aviso(origem==='manual'
       ?'☁️ Conectado ao Supabase! Agora as alterações sincronizam sozinhas entre painel e TVs.'
       :'☁️ Supabase conectado — painel sincronizado.');
-    return true;
+    return {ok:true};
   }catch(e){
     nuvemOk=false;
+    supaCli=null;
     atualizarBtnNuvem();
     atualizarPillNuvem('local');
-    aviso('⚠️ '+msgErroNuvem(e),6000);
-    return false;
+    const m=msgErroNuvem(e);
+    if(origem!=='manual') aviso('⚠️ '+m,undefined,undefined,6000);
+    return {ok:false,msg:m};
   }
 }
 
 function desconectarNuvem(){
   nuvemOk=false;
   supaCred={url:'',key:''};
+  supaCli=null;
   idsEnviadas=[];
   clearTimeout(tmNuvem);
   try{ localStorage.removeItem(LS_NP_SUPA); }catch(e){}
@@ -1284,25 +1356,30 @@ function modalConexao(){
   abrirModal(`
     <h3>☁️ Conectar ao Supabase</h3>
     <p>Um projeto Supabase faz o painel e todas as TVs mostrarem <b>a mesma tela sempre</b>: mudou aqui, muda lá — e as imagens enviadas ficam salvas na nuvem.</p>
-    <div class="nota" style="margin-top:8px"><b>Preparação (uma vez só):</b> no Supabase, abra <b>SQL Editor → New query</b>, cole o arquivo <b>supabase-neonplay.sql</b> e clique em <b>Run</b>. Depois, em <b>Settings → API</b>, copie a <b>Project URL</b> e a chave <b>anon public</b>.</div>
+    <div class="nota" style="margin-top:8px"><b>Preparação (uma vez só):</b> rode o arquivo <b>supabase-neonplay.sql</b> no SQL Editor. Depois copie, em <b>Settings → API keys</b> (ou Settings → API), a <b>URL do projeto</b> e uma chave de navegador: de preferência a nova <b>sb_publishable_…</b> — a anon public antiga (eyJ…) também funciona.</div>
     <div class="campo" style="margin-top:12px"><label>URL do projeto</label><input type="text" id="cfgUrl" placeholder="https://seuprojeto.supabase.co" value="${esc(supaCred.url)}"></div>
-    <div class="campo" style="margin-top:8px"><label>Chave anônima (anon public)</label><input type="text" id="cfgKey" placeholder="eyJhbGciOi…" value="${esc(supaCred.key)}"></div>
+    <div class="campo" style="margin-top:8px"><label>Chave do navegador (sb_publishable_… ou anon public)</label><input type="text" id="cfgKey" placeholder="sb_publishable_… ou eyJ…" value="${esc(supaCred.key)}"></div>
     <div class="acoes-linha" style="margin-top:12px">
       <button class="btn btn-primario" id="cfgConectar">Testar e conectar</button>
       ${nuvemOk?'<button class="btn btn-perigo" id="cfgDesconectar">Desconectar</button>':''}
     </div>
-    ${nuvemOk?'<div class="nota" style="margin-top:10px">✅ Conectado agora: <b>'+esc(supaCred.url)+'</b></div>':''}
+    <div class="nota" id="cfgErro" style="margin-top:10px"></div>
+    ${nuvemOk?'<div class="nota" style="margin-top:6px">✅ Conectado agora: <b>'+esc(supaCred.url)+'</b></div>':''}
     <div class="acoes-linha" style="margin-top:10px">
       <button class="btn" id="cfgLink">🔗 Copiar link de acesso</button>
     </div>
-    <div class="nota" style="margin-top:8px">O link de acesso abre o painel em qualquer dispositivo (TV, celular) já conectado ao mesmo projeto — sem digitar chave. A chave anon é pública por design: a proteção real são as regras (RLS) criadas pelo SQL.</div>`);
-  $('#cfgConectar').addEventListener('click',async()=>{
-    const u=$('#cfgUrl').value.trim(), k=$('#cfgKey').value.trim();
-    if(!u||!k){ aviso('Preencha a URL e a chave.'); return; }
-    if(!/^https?:\/\//i.test(u)){ aviso('A URL começa com https:// — exemplo: https://seuprojeto.supabase.co'); return; }
+    <div class="nota" style="margin-top:8px">O link de acesso abre o painel em qualquer dispositivo (TV, celular) já conectado ao mesmo projeto — sem digitar chave. A chave de navegador é pública por design: a proteção real são as regras (RLS) criadas pelo SQL.</div>`);
+  $('#cfgConectar').addEventListener('click',async b=>{
+    const bot=b.currentTarget;
+    const u=$('#cfgUrl').value, k=$('#cfgKey').value;
+    $('#cfgErro').innerHTML='';
+    if(!u||!k){ $('#cfgErro').innerHTML='⚠️ Preencha a URL e a chave.'; return; }
+    bot.disabled=true; bot.textContent='Testando…';
     supaCred={url:u,key:k};
-    const ok=await conectarNuvem('manual');
-    if(ok){ salvarCredNuvem(); fecharModal(); }
+    const res=await conectarNuvem('manual');
+    bot.disabled=false; bot.textContent='Testar e conectar';
+    if(res.ok){ salvarCredNuvem(); fecharModal(); }
+    else $('#cfgErro').innerHTML='⚠️ '+esc(res.msg);
   });
   const d=$('#cfgDesconectar');
   if(d) d.addEventListener('click',()=>{ desconectarNuvem(); fecharModal(); });
@@ -1353,13 +1430,11 @@ function iniciarSupabase(){
 
 /* upload de imagem para o Storage do Supabase */
 async function supaUploadArquivo(blob){
+  if(!supaCli) await criarClienteSupa();
   const caminho='img-'+Date.now()+'-'+Math.random().toString(16).slice(2,8)+'.jpg';
-  const r=await fetch(supaCred.url+'/storage/v1/object/neonplay-imagens/'+caminho,{
-    method:'POST',
-    headers:{apikey:supaCred.key,Authorization:'Bearer '+supaCred.key,'Content-Type':'image/jpeg'},
-    body:blob});
-  if(!r.ok) throw erroNuvem('O Supabase recusou o upload (erro '+r.status+').');
-  return supaCred.url+'/storage/v1/object/public/neonplay-imagens/'+caminho;
+  const up=await supaCli.storage.from('neonplay-imagens').upload(caminho,blob,{contentType:'image/jpeg',cacheControl:'31536000'});
+  if(up.error) throw traduzErroSupa(up.error);
+  return supaCli.storage.from('neonplay-imagens').getPublicUrl(caminho).data.publicUrl;
 }
 
 /* ---------- clima (Open-Meteo, API aberta) ---------- */
