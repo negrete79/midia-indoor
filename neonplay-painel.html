@@ -287,8 +287,7 @@ body.pii .pii-tag{display:inline}
 body.pii .pii-acoes{display:flex}
 body.pii .aviso-trava{display:none}
 body.pii .palco-ferramentas{display:none}
-body.pii .cartao-palco{position:fixed;top:calc(var(--topoH,54px) + 6px);right:8px;width:min(250px,46vw);z-index:80;
-  background:rgba(9,12,24,.98);border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.65);border-color:rgba(109,94,252,.6)}
+body.pii .cartao-palco{position:sticky;top:var(--topoH,54px);width:100%;z-index:50;background:rgba(9,12,24,.98);border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.65);border-color:rgba(109,94,252,.6)}
 body.pii .cartao-palco .palco-barra{min-height:34px;padding:3px 8px;border-bottom:1px solid var(--borda)}
 body.pii .cartao-palco .palco-area{padding:5px;min-height:0;max-height:44vh}
 body.pii .cartao-palco .rodape-dicas{display:none}
@@ -2481,8 +2480,8 @@ function atualizarPII(){
     if(espaco) espaco.style.height='0';
   }
   /* liga quando o fim do palco passa do cabeçalho; desliga um pouco antes (evita piscar) */
-  if(!piiAtivo && y+topoH+2>piiLimite && !piiFechado) piiOn();
-  else if(piiAtivo && voltou) piiOff();
+  //if(!piiAtivo && y+topoH+2>piiLimite && !piiFechado) piiOn();
+  //else if(piiAtivo && voltou) piiOff();
 }
 function ligarPII(){
   $('#btnPiiExp').addEventListener('click',()=>{
