@@ -47,24 +47,40 @@ A partir daí: mudou no painel → a TV muda sozinha.
 
 ## 4. O que há de novo na edição
 
-- **Palco fixo ao rolar (celular/tablet)**: quando você desce a página para
-  editar, a visualização fica grudada no topo da tela, sempre visível.
-- **Mais cores e fontes**: cada campo de cor tem uma paleta de 14 cores de
-  um toque, e são **13 fontes** (Montserrat, Oswald, Archivo Black, Roboto
-  Condensed, Merriweather, Dancing Script, Pacifico, Lobster…).
-- **Mais pontos de encaixe**: as guias vermelhas agora pegam bordas, **terços,
-  oitavos e meio** do palco, além das bordas e centros das outras camadas.
-- **Letreiro**: animações nas letras (**neon, piscar, brilho deslizante, cores
-  dançando**) e **8 modelos prontos** (botão “🎨 Modelos de letreiro”).
-- **Letreiro com faixa transparente**: marque “Faixa transparente” para o texto
-  rolar por cima de fotos/vídeos, sem faixa colorida atrás.
-- **Sem menu “copiar imagem”**: segurar o dedo numa imagem do palco durante a
-  edição não abre mais o menu do Android.
-- **8 alças de redimensionamento** na camada selecionada (bordas e cantos).
-- **Alinhamento rápido**: esquerda/centro/direita, topo/meio/baixo e “ocupar a tela toda” — num clique.
-- **Ordem por passos**: ⬆ Subir / ⬇ Descer / ⏫ Frente máx / ⏬ Fundo máx, e atalhos **Ctrl + [ ]**.
-- **Vídeo sempre uniforme**: campo **Enquadramento** — “Cobrir tela” (padrão),
-  “Vídeo inteiro” (com barras) e “Esticar”. MP4 e YouTube.
+- **TV sempre na horizontal**: no celular em pé, o conteúdo da TV gira 90° para
+  ocupar a tela toda e aparece o aviso “🔄 Vire o celular”. O botão ⛶ Tela cheia
+  tenta travar a rotação em paisagem quando o aparelho permite.
+- **Mini-prévia (picture-in-picture)**: ao rolar para baixo para editar, o palco
+  vira uma **mini-TV fixa no topo direito**, com botões **⛶ expandir** e **✕ fechar**.
+  A lista de camadas e as propriedades rolam livres — em telas a partir de 7 polegadas
+  a rolagem reserva a faixa da mini-prévia, nada passa por baixo dela.
+- **Vários vídeos na mesma camada**: adicione quantos vídeos quiser (link MP4 ou
+  YouTube, ou envie arquivo com o Supabase conectado). Ordene arrastando pelo ⠿ ou
+  com ⬆⬇, apague com 🗑. Na TV eles tocam **em sequência, em loop, sem tela preta**
+  entre um e outro (o próximo já carrega em segundo plano).
+- **⭐ Favoritas**: salve qualquer camada como favorita (botão ⭐ na lista ou
+  “Salvar como Favorita” nas propriedades). Na aba **⭐ Favoritas** você **aplica**
+  na tela atual, **duplica** para criar variações e **exclui**. Com o Supabase
+  conectado, as favoritas sincronizam com todos os aparelhos (tabela `neon_favoritas`).
+- **🗂 Telas prontas (presets)**: guarde montagens completas — “Inauguração”,
+  “Promoção”, “Normal”… — e troque entre elas **com 1 clique na TV** (botões no topo
+  do Indoor) ou no painel (botão **🗂 Telas prontas**). “📺 Definir na TV” troca o que
+  está no ar sem mexer na edição. Sincroniza na tabela `neon_tel`.
+- **Letreiro ainda melhor**: velocidade em um toque (**⚡ Rápido / 🚶 Médio / 🐢 Lento**),
+  ajuste fino em segundos, direção e cores — e o rolamento roda igual no painel e na TV,
+  sem travar (texto curto emenda a passagem sem vão).
+- **Mais cores e fontes**: paleta de 14 cores de um toque e **13 fontes** (Montserrat,
+  Oswald, Archivo Black, Roboto Condensed, Merriweather, Dancing Script, Pacifico, Lobster…).
+- **Mais pontos de encaixe**: as guias vermelhas pegam bordas, **terços, oitavos e
+  meio** do palco, além das bordas e centros das outras camadas.
+- **Animações nas letras**: **neon, piscar, brilho deslizante, cores dançando** e
+  **8 modelos prontos** (botão “🎨 Modelos de letreiro”).
+- **Faixa transparente**: marque “Faixa transparente” para o texto rolar por cima de
+  fotos/vídeos, sem faixa colorida atrás.
+- **Sem menu “copiar imagem”**: segurar o dedo numa imagem do palco durante a edição
+  não abre mais o menu do Android.
+- **8 alças de redimensionamento**, **alinhamento rápido**, **ordem por passos**
+  (Ctrl + [ ]) e **Enquadramento de vídeo** (cobrir / inteiro / esticar).
 
 ## 5. Como atualizar o app no celular / TV (importante!)
 

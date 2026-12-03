@@ -94,7 +94,7 @@ button{font-family:inherit}
 .tv-carrossel img.ativa{opacity:1}
 .tv-imagem{width:100%;height:100%}
 .tv-imagem img{width:100%;height:100%;display:block}
-.tv-video{width:100%;height:100%;background:#000}
+.tv-video{width:100%;height:100%;background:#000;position:relative}
 .tv-video video{width:100%;height:100%;display:block;background:#000}
 .tv-video iframe,.tv-site iframe{width:100%;height:100%;border:0;pointer-events:none}
 .tv-site iframe{pointer-events:auto}
@@ -125,6 +125,14 @@ body.sem-mouse .in-ctrl{opacity:0;pointer-events:none}
   transition:opacity .5s;user-select:none}
 body.sem-mouse .in-marca{opacity:.35}
 .in-marca svg{width:12px;height:12px;color:rgba(109,94,252,.6)}
+/* celular em pé: conteúdo girado para paisagem + aviso para virar o aparelho */
+.in-gire{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;
+  padding:8px 14px;border-radius:999px;background:rgba(7,10,22,.85);backdrop-filter:blur(8px);border:1px solid rgba(255,180,84,.4);
+  font-size:12px;font-weight:700;color:#ffd9a0;white-space:nowrap;max-width:94vw}
+body.em-pe .in-gire{display:flex}
+#inTelas{display:flex;gap:6px;flex-wrap:wrap;max-width:72vw}
+#inTelas .btn{background:rgba(255,255,255,.09);backdrop-filter:blur(8px);font-size:12px}
+#inTelas .btn.ativa-tela{background:linear-gradient(135deg,#6d5efc,#22d3ee);border-color:transparent;color:#fff}
 </style>
 </head>
 <body>
@@ -137,8 +145,10 @@ body.sem-mouse .in-marca{opacity:.35}
 </div>
 <div class="in-ctrl" id="inCtrl">
   <span class="pilula in-status" id="inStatus"><i></i>Indoor</span>
+  <span id="inTelas"></span>
   <button class="btn" id="btnInCheia">⛶ Tela cheia</button>
 </div>
+<div class="in-gire" id="inGire">🔄 Vire o celular — a TV é na horizontal</div>
 <div id="toasts"></div>
 <script>
 'use strict';
@@ -186,13 +196,38 @@ function carregar(){
 }
 
 /* dados salvos antes dos recursos novos ganham os campos novos
-   (efeito de animação do letreiro) com valor padrão seguro */
+   (efeito de animação do letreiro; lista de vídeos da camada) */
 function migrarDados(j){
   (j.camadas||[]).forEach(c=>{
     if(c.tipo==='letreiro' && c.conteudo && !c.conteudo.efeito) c.conteudo.efeito='nenhuma';
+    if(c.tipo==='video' && c.conteudo && c.conteudo.url && !Array.isArray(c.conteudo.videos)) c.conteudo.videos=[c.conteudo.url];
   });
   return j;
 }
+
+/* ---------- favoritas e telas (presets) — armazenamento local ---------- */
+const LS_FAV='neonplay_favoritas';
+const LS_TEL='neonplay_telas';
+const LS_TEL_ATIVA='neonplay_tela_ativa';
+function favLista(){
+  try{ const l=JSON.parse(localStorage.getItem(LS_FAV)); return Array.isArray(l)?l:[]; }
+  catch(e){ return []; }
+}
+function favGravar(l){
+  try{ localStorage.setItem(LS_FAV,JSON.stringify(l)); }
+  catch(e){ aviso('⚠️ Armazenamento do navegador cheio — não deu para salvar as favoritas.'); }
+  if(window.NP_MODO!=='indoor' && typeof sincFavoritas==='function') sincFavoritas();
+}
+function telasMap(){
+  try{ const m=JSON.parse(localStorage.getItem(LS_TEL)); return (m&&typeof m==='object')?m:{}; }
+  catch(e){ return {}; }
+}
+function telasGravar(m){
+  try{ localStorage.setItem(LS_TEL,JSON.stringify(m)); }catch(e){}
+  if(window.NP_MODO!=='indoor' && typeof sincTelas==='function') sincTelas();
+}
+function telaAtivaLocal(){ try{ return localStorage.getItem(LS_TEL_ATIVA)||''; }catch(e){ return ''; } }
+function telaAtivaGravar(n){ try{ if(n) localStorage.setItem(LS_TEL_ATIVA,n); else localStorage.removeItem(LS_TEL_ATIVA); }catch(e){} }
 
 /* ---------- dimensões do palco ---------- */
 const stageW=()=>1000;
@@ -220,6 +255,94 @@ function enquadramentoVideo(c){
   return 'cover';
 }
 
+/* lista de vídeos da camada: videos[] (novo) com fallback para url (antigo) */
+function videosDe(c){
+  const l=Array.isArray(c.videos)?c.videos.filter(Boolean):[];
+  if(l.length) return l;
+  return c.url?[c.url]:[];
+}
+
+/* API do YouTube sob demanda (para saber quando um vídeo acabou) */
+let ytApiPromessa=null;
+function ytApi(){
+  if(window.YT&&window.YT.Player) return Promise.resolve();
+  if(ytApiPromessa) return ytApiPromessa;
+  ytApiPromessa=new Promise((ok,falha)=>{
+    const s=document.createElement('script');
+    s.src='https://www.youtube.com/iframe_api';
+    const t=setInterval(()=>{ if(window.YT&&window.YT.Player){ clearInterval(t); ok(); } },120);
+    s.onload=()=>{ setTimeout(()=>{ clearInterval(t); if(window.YT&&window.YT.Player) ok(); else { ytApiPromessa=null; falha(); } },8000); };
+    s.onerror=()=>{ clearInterval(t); ytApiPromessa=null; falha(); };
+    document.head.appendChild(s);
+    setTimeout(()=>{ clearInterval(t); if(window.YT&&window.YT.Player) ok(); else { ytApiPromessa=null; falha(); } },9000);
+  });
+  return ytApiPromessa;
+}
+
+/* vários vídeos na mesma camada: dois <video> alternados.
+   O próximo já carrega em segundo plano enquanto o atual roda —
+   quando o atual acaba, a troca é imediata, sem tela preta. */
+function montarSequenciaVideos(el,urls,c){
+  const cab=el.querySelector('.tv-video');
+  const fit=enquadramentoVideo(c);
+  const mudo=c.mudo!==false;
+  const A=document.createElement('video'), B=document.createElement('video');
+  [A,B].forEach(v=>{
+    v.playsInline=true; v.muted=mudo; v.preload='auto';
+    v.style.cssText=`position:absolute;inset:0;width:100%;height:100%;object-fit:${fit};background:#000`;
+    cab.appendChild(v);
+  });
+  let idx=0, mostra=A, esconde=B;
+  function tocarEm(v,u){
+    v.src=u; v.loop=false; v.muted=mudo;
+    const p=v.play&&v.play(); if(p&&p.catch) p.catch(()=>{});
+  }
+  function trocar(){
+    const u=urls[idx];
+    if(youtubeId(u)){ slotYoutube(u); return; }
+    esconde.src=u; esconde.muted=true;
+    const p=esconde.play&&esconde.play();
+    const virar=()=>{
+      esconde.style.display='';
+      mostra.style.display='none';
+      const velho=mostra; mostra=esconde; esconde=velho;
+      if(!mudo){ try{ mostra.muted=false; }catch(e){} }
+      try{ esconde.pause(); esconde.removeAttribute('src'); esconde.load(); }catch(e){}
+      prepararProximo();
+    };
+    if(p&&p.then) p.then(virar).catch(virar); else virar();
+  }
+  function prepararProximo(){
+    const n=(idx+1)%urls.length;
+    if(n!==idx&&!youtubeId(urls[n])){ esconde.src=urls[n]; esconde.muted=true; esconde.preload='auto'; }
+  }
+  function slotYoutube(u){
+    const alvo=document.createElement('div');
+    alvo.style.cssText='position:absolute;inset:0;width:100%;height:100%';
+    cab.appendChild(alvo);
+    mostra.style.display='none';
+    ytApi().then(()=>{
+      const pl=new YT.Player(alvo,{videoId:youtubeId(u),
+        playerVars:{autoplay:1,mute:1,controls:0,playsinline:1,rel:0,modestbranding:1},
+        events:{onStateChange:e=>{
+          if(e.data===YT.PlayerState.ENDED){
+            try{ pl.destroy(); }catch(err){}
+            alvo.remove();
+            idx=(idx+1)%urls.length; trocar();
+          }
+        }}});
+      limpezas.push(()=>{ try{ pl.destroy(); }catch(e){} });
+    }).catch(()=>{
+      alvo.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${youtubeId(u)}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0" allow="autoplay; encrypted-media" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>`;
+      const tm=setTimeout(()=>{ alvo.remove(); idx=(idx+1)%urls.length; trocar(); },30000);
+      limpezas.push(()=>clearTimeout(tm));
+    });
+  }
+  [A,B].forEach(v=>v.addEventListener('ended',()=>{ if(v===mostra){ idx=(idx+1)%urls.length; trocar(); } }));
+  tocarEm(mostra,urls[0]);
+  prepararProximo();
+}
+
 function montarConteudo(cam,el,kiosk){
   const c=cam.conteudo||{};
   switch(cam.tipo){
@@ -235,7 +358,10 @@ function montarConteudo(cam,el,kiosk){
       const item=efeito==='lt-efeito-brilho'
         ? `<span class="lt-item ${efeito}" style="${tipografia};--ltc:${esc(c.cor||'#FFC98A')}">${txt}</span>`
         : `<span class="lt-item ${efeito}" style="color:${esc(c.cor||'#FFC98A')};${tipografia}">${txt}</span>`;
-      el.innerHTML=`<div class="tv-letreiro"><div class="lt-faixa" style="animation:${nomeAnim} ${vel}s linear infinite">${item}${item}</div></div>`;
+      /* texto curto: 4 cópias emendam o vão entre uma passagem e outra;
+         o @keyframes anda -50% e o loop fica contínuo (nada de travar) */
+      const copias=(c.texto||'').length<=24?4:2;
+      el.innerHTML=`<div class="tv-letreiro"><div class="lt-faixa" style="animation:${nomeAnim} ${vel}s linear infinite;animation-play-state:running">${item.repeat(copias)}</div></div>`;
       /* fundo da faixa: a escolha do usuário no letreiro manda.
          "transparente" (faixa transparente) deixa ver o que está atrás */
       if(c.fundo==='transparente'){
@@ -264,13 +390,26 @@ function montarConteudo(cam,el,kiosk){
       el.innerHTML=c.url?`<div class="tv-imagem"><img src="${esc(c.url)}" alt="" style="object-fit:${c.ajuste==='conter'?'contain':'cover'}"></div>`:faseVazia('🌄 Configure a imagem no painel');
       break;}
     case 'video':{
-      const yt=youtubeId(c.url);
-      if(yt){
-        el.innerHTML=`<div class="tv-video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}?autoplay=1&mute=1&loop=1&playlist=${esc(yt)}&controls=0&modestbranding=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>`;
-      } else if(c.url){
-        el.innerHTML=`<div class="tv-video"><video src="${esc(c.url)}" autoplay loop playsinline ${c.mudo!==false?'muted':''} style="object-fit:${enquadramentoVideo(c)}"></video></div>`;
+      const urls=videosDe(c);
+      const ids=urls.map(youtubeId);
+      if(!urls.length){ el.innerHTML=faseVazia('🎬 Adicione um vídeo no painel'); break; }
+      if(urls.length===1&&ids[0]){
+        el.innerHTML=`<div class="tv-video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(ids[0])}?autoplay=1&mute=1&loop=1&playlist=${esc(ids[0])}&controls=0&modestbranding=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>`;
+        break;
+      }
+      /* vários YouTube: playlist emendada, o YouTube mesmo emenda em loop */
+      if(urls.length>1&&ids.every(Boolean)){
+        el.innerHTML=`<div class="tv-video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(ids[0])}?autoplay=1&mute=1&loop=1&playlist=${esc(ids.slice(1).join(','))}&controls=0&modestbranding=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>`;
+        break;
+      }
+      if(urls.length===1){
+        el.innerHTML=`<div class="tv-video"><video src="${esc(urls[0])}" autoplay loop playsinline ${c.mudo!==false?'muted':''} style="object-fit:${enquadramentoVideo(c)}"></video></div>`;
         const v=el.querySelector('video'); v.play&&v.play().catch(()=>{});
-      } else el.innerHTML=faseVazia('🎬 Configure o vídeo no painel');
+        break;
+      }
+      /* vários vídeos diretos: sequência em loop com duplo buffer (sem tela preta) */
+      el.innerHTML='<div class="tv-video"></div>';
+      montarSequenciaVideos(el,urls,c);
       break;}
     case 'relogio':{
       el.innerHTML=`<div class="tv-relogio"><span class="rel-hora" data-f24="${c.formato24===false?'0':'1'}" style="color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-size:${c.tamanho||64}px"></span>${c.data!==false?`<span class="rel-data" style="color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-size:${Math.max(14,Math.round((c.tamanho||64)*0.24))}px"></span>`:''}</div>`;
@@ -621,7 +760,8 @@ function aplicarRemoto(remoto){
   aplicarEstadoRemoto();
 }
 
-/* POLL do indoor: acompanha o painel a cada 6 s */
+/* POLL do indoor: acompanha o painel a cada 6 s (e as telas prontas) */
+let telaAtivaNuvem=null;
 function iniciarPollNuvem(){
   if(tmPollNuvem) return;
   tmPollNuvem=setInterval(async()=>{
@@ -630,6 +770,13 @@ function iniciarPollNuvem(){
       const r=await nuvemCarregar();
       const chave=chaveEstadoNuvem(r.cfg,r.camadas);
       if(chave!==ultimaChaveRemota){ aplicarRemoto(r); }
+      /* telas prontas + tela ativa: troca com 1 clique na TV */
+      const nomes=mesclarTelas(await nuvemTelasCarregar());
+      if(typeof aoTelasRemotas==='function') aoTelasRemotas(nomes);
+      if(r.cfg&&r.cfg.tela_ativa&&r.cfg.tela_ativa!==telaAtivaNuvem){
+        telaAtivaNuvem=r.cfg.tela_ativa;
+        if(typeof aoTrocarTelaAtiva==='function') aoTrocarTelaAtiva(r.cfg.tela_ativa);
+      }
     }catch(e){ /* rede caiu: mantém o que está na tela e tenta de novo */ }
   },6000);
 }
@@ -659,6 +806,13 @@ async function conectarNuvem(origem){
     idsEnviadas=S.camadas.map(c=>c.id);
     atualizarBtnNuvem();
     atualizarPillNuvem('ok');
+    /* favoritas e telas prontas: mescla o que existe na nuvem e sobe as locais */
+    try{
+      mesclarFavoritas(await nuvemFavoritasCarregar());
+      await sincFavoritasAgora();
+      mesclarTelas(await nuvemTelasCarregar());
+      await sincTelasAgora();
+    }catch(e){ /* segue sem nuvem para favoritas/telas */ }
     if(!modoPainel()){ iniciarPollNuvem(); }
     else aviso(origem==='manual'
       ?'☁️ Conectado ao Supabase! Agora as alterações sincronizam sozinhas entre painel e TVs.'
@@ -680,6 +834,7 @@ function desconectarNuvem(){
   supaCred={url:'',key:''};
   supaCli=null;
   idsEnviadas=[];
+  telaAtivaNuvem=null;
   clearTimeout(tmNuvem);
   if(tmPollNuvem){ clearInterval(tmPollNuvem); tmPollNuvem=null; }
   try{ localStorage.removeItem(LS_NP_SUPA); }catch(e){}
@@ -721,11 +876,127 @@ function iniciarSupabase(){
   else atualizarPillNuvem('local');
 }
 
-/* PWA: registra o service worker quando servido por http(s) */
+/* PWA: registra o service worker quando servido por http(s).
+   Se um service worker novo assumir o controle (update do app),
+   a página recarrega sozinha para a versão nova valer na hora. */
 function registrarServiceWorker(){
   if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
-    navigator.serviceWorker.register('neonplay-sw.js').catch(()=>{});
+    if(navigator.serviceWorker.controller){
+      let recarregou=false;
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{
+        if(recarregou) return;
+        recarregou=true;
+        location.reload();
+      });
+    }
+    navigator.serviceWorker.register('neonplay-sw.js',{updateViaCache:'none'}).catch(()=>{});
   }
+}
+
+/* upload de vídeo para o Storage do Supabase (painel) */
+async function supaUploadVideo(file){
+  if(!supaCli) await criarClienteSupa();
+  const ext=String((file.name||'').split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';
+  const caminho='vid-'+Date.now()+'-'+Math.random().toString(16).slice(2,8)+'.'+ext;
+  const up=await supaCli.storage.from('neonplay-videos').upload(caminho,file,{contentType:file.type||'video/mp4',cacheControl:'31536000'});
+  if(up.error) throw traduzErroSupa(up.error);
+  return supaCli.storage.from('neonplay-videos').getPublicUrl(caminho).data.publicUrl;
+}
+
+/* ---------- FAVORITAS: sincronização (tabela neon_favoritas) ---------- */
+async function nuvemFavoritasCarregar(){
+  if(!supaCli) return [];
+  const r=await supaCli.from('neon_favoritas').select('*').limit(1000);
+  if(r.error) throw traduzErroSupa(r.error);
+  return r.data||[];
+}
+function mesclarFavoritas(remotas){
+  const l=favLista();
+  let mudou=false;
+  remotas.forEach(r=>{
+    if(!r||!r.id) return;
+    const i=l.findIndex(x=>x.id===r.id);
+    const rEm=String(r.atualizado_em||'');
+    if(i<0){
+      l.push({id:String(r.id),nome:r.nome||'Favorita',tipo:r.tipo||'texto',
+        conteudo:(r.conteudo&&typeof r.conteudo==='object')?r.conteudo:{},
+        imagem_url:r.imagem_url||'',
+        video_urls:Array.isArray(r.video_urls)?r.video_urls:[],
+        config_json:(r.config_json&&typeof r.config_json==='object')?r.config_json:{},
+        atualizado_em:rEm});
+      mudou=true;
+    } else if(rEm>String(l[i].atualizado_em||'')){
+      l[i]=Object.assign(l[i],{nome:r.nome||l[i].nome,tipo:r.tipo||l[i].tipo,
+        conteudo:(r.conteudo&&typeof r.conteudo==='object')?r.conteudo:l[i].conteudo,
+        imagem_url:r.imagem_url||l[i].imagem_url||'',
+        video_urls:Array.isArray(r.video_urls)?r.video_urls:(l[i].video_urls||[]),
+        config_json:(r.config_json&&typeof r.config_json==='object')?r.config_json:(l[i].config_json||{}),
+        atualizado_em:rEm});
+      mudou=true;
+    }
+  });
+  if(mudou){
+    favGravar(l);
+    if(typeof abaAtual!=='undefined'&&abaAtual==='favoritas'&&typeof renderLista==='function') renderLista();
+  }
+}
+async function sincFavoritasAgora(){
+  if(!nuvemOk||!modoPainel()||!supaCli) return;
+  const l=favLista();
+  if(!l.length) return;
+  const linhas=l.map(f=>({id:f.id,nome:f.nome||'Favorita',tipo:f.tipo||'texto',
+    conteudo:f.conteudo&&typeof f.conteudo==='object'?f.conteudo:{},
+    imagem_url:f.imagem_url||'',
+    video_urls:Array.isArray(f.video_urls)?f.video_urls:[],
+    config_json:f.config_json&&typeof f.config_json==='object'?f.config_json:{},
+    atualizado_em:f.atualizado_em||new Date().toISOString()}));
+  const r=await supaCli.from('neon_favoritas').upsert(linhas);
+  if(r.error) throw traduzErroSupa(r.error);
+}
+let tmFav=null;
+function sincFavoritas(){
+  if(!nuvemOk||!modoPainel()) return;
+  clearTimeout(tmFav);
+  tmFav=setTimeout(()=>{ sincFavoritasAgora().catch(()=>{}); },800);
+}
+
+/* ---------- TELAS PRONTAS: sincronização (tabela neon_tel) ---------- */
+async function nuvemTelasCarregar(){
+  if(!supaCli) return [];
+  const r=await supaCli.from('neon_tel').select('*').limit(200);
+  if(r.error) throw traduzErroSupa(r.error);
+  return r.data||[];
+}
+function mesclarTelas(remotas){
+  const m=telasMap();
+  let mudou=false;
+  (remotas||[]).forEach(r=>{
+    if(!r||!r.nome) return;
+    const lo=m[r.nome];
+    const rEm=String(r.atualizado_em||'');
+    if(!lo||rEm>String(lo.atualizado_em||'')){
+      m[r.nome]=Object.assign({},(r.dados&&typeof r.dados==='object')?r.dados:{},{atualizado_em:rEm});
+      mudou=true;
+    }
+  });
+  if(mudou){ try{ localStorage.setItem(LS_TEL,JSON.stringify(m)); }catch(e){} }
+  return Object.keys(m);
+}
+async function sincTelasAgora(){
+  if(!nuvemOk||!modoPainel()||!supaCli) return;
+  const m=telasMap();
+  const linhas=Object.entries(m).map(([nome,t])=>({nome,
+    dados:{v:1,orientacao:t.orientacao,fundo:t.fundo,camadas:t.camadas||[]},
+    atualizado_em:t.atualizado_em||new Date().toISOString()}));
+  if(!linhas.length) return;
+  const r=await supaCli.from('neon_tel').upsert(linhas);
+  if(r.error) throw traduzErroSupa(r.error);
+}
+let tmTelas=null;
+function sincTelas(){
+  if(!nuvemOk||!modoPainel()) return;
+  clearTimeout(tmTelas);
+  tmTelas=setTimeout(()=>{ sincTelasAgora().catch(()=>{}); },800);
 }
 
 /* upload de imagem para o Storage do Supabase (painel) */
@@ -741,7 +1012,9 @@ async function supaUploadArquivo(blob){
    Aparelho de exibição: sem editor, sem botões visíveis.
    Carrega a tela do Supabase (via link de acesso ou credenciais
    salvas) e acompanha o painel automaticamente (poll a cada 6 s).
-   Sem Supabase, mostra o que o painel salvou neste navegador. */
+   Sem Supabase, mostra o que o painel salvou neste navegador.
+   A tela é SEMPRE paisagem 16:9: no celular em pé o conteúdo
+   gira 90° e aparece o aviso “Vire o celular”. */
 
 window.NP_MODO='indoor';
 
@@ -755,18 +1028,72 @@ function renderIndoor(){
   S.camadas.filter(c=>c.visivel!==false).forEach(c=>inn.appendChild(construirCamada(c,true)));
 }
 
+/* ---------- encaixe: paisagem normal / girado no celular em pé ---------- */
 function encaixarIndoor(){
   const W=stageW(), H=stageH();
-  const s=Math.min(window.innerWidth/W, window.innerHeight/H);
-  const p=$('#inPalco');
-  p.style.width=(W*s)+'px';
-  p.style.height=(H*s)+'px';
-  $('#inInner').style.transform=`scale(${s})`;
+  const p=$('#inPalco'), inn=$('#inInner');
+  const emPe=window.innerHeight>window.innerWidth;
+  document.body.classList.toggle('em-pe',emPe);
+  if(emPe){
+    /* celular em pé: gira o palco 90° para a TV 16:9 ocupar a tela toda */
+    const s=Math.max(0.05,Math.min(window.innerWidth/H, window.innerHeight/W));
+    p.style.position='fixed';
+    p.style.left='50%'; p.style.top='50%';
+    p.style.width=W+'px'; p.style.height=H+'px';
+    p.style.transform='translate(-50%,-50%) rotate(90deg)';
+    inn.style.transform=`scale(${s})`;
+  } else {
+    const s=Math.max(0.05,Math.min(window.innerWidth/W, window.innerHeight/H));
+    p.style.position=''; p.style.left=''; p.style.top=''; p.style.transform='';
+    p.style.width=(W*s)+'px';
+    p.style.height=(H*s)+'px';
+    inn.style.transform=`scale(${s})`;
+  }
 }
 
 /* gancho do Supabase: dados remotos chegaram */
 function aplicarEstadoRemoto(){
   renderIndoor();
+  encaixarIndoor();
+}
+
+/* ---------- telas prontas (presets) — troca com 1 clique na TV ---------- */
+let telaTvAtiva=telaAtivaLocal();
+function renderTelasTv(nomes){
+  const cx=$('#inTelas');
+  if(!cx) return;
+  const lista=Array.isArray(nomes)&&nomes.length?nomes:Object.keys(telasMap());
+  cx.innerHTML='';
+  lista.forEach(nome=>{
+    const b=document.createElement('button');
+    b.className='btn mini'+(nome===telaTvAtiva?' ativa-tela':'');
+    b.dataset.nome=nome;
+    b.textContent=nome;
+    b.addEventListener('click',()=>{
+      telaTvAtiva=nome;
+      telaAtivaGravar(nome);
+      aplicarTelaTv(nome);
+      renderTelasTv();
+      if(nuvemOk&&supaCli){ supaCli.from('neon_config').update({tela_ativa:nome}).eq('id',1).catch(()=>{}); }
+    });
+    cx.appendChild(b);
+  });
+}
+function aplicarTelaTv(nome){
+  const t=telasMap()[nome];
+  if(!t||!Array.isArray(t.camadas)) return;
+  S={v:1,orientacao:t.orientacao==='vertical'?'vertical':'horizontal',fundo:t.fundo||'#05070f',camadas:t.camadas};
+  selId=null;
+  renderIndoor();
+  encaixarIndoor();
+  aviso('🗂 Tela “'+nome+'” no ar');
+}
+/* ganchos chamados pelo poll do Supabase (supabase.js) */
+function aoTelasRemotas(nomes){ renderTelasTv(nomes); }
+function aoTrocarTelaAtiva(nome){
+  telaTvAtiva=nome;
+  if(telasMap()[nome]) aplicarTelaTv(nome);
+  renderTelasTv();
 }
 
 /* sem nuvem: acompanha o painel salvo neste mesmo navegador */
@@ -780,8 +1107,10 @@ function iniciarPollLocal(){
       if(j&&j!==ultimaChaveLocal){
         ultimaChaveLocal=j;
         const d=JSON.parse(j);
-        if(d&&Array.isArray(d.camadas)){ S=d; renderIndoor(); }
+        if(d&&Array.isArray(d.camadas)){ S=d; renderIndoor(); encaixarIndoor(); }
       }
+      /* telas salvas no mesmo navegador aparecem na TV também */
+      if(!$('#inTelas').children.length) renderTelasTv();
     }catch(e){}
   },6000);
 }
@@ -802,13 +1131,20 @@ function initIndoor(){
   setInterval(tickRelogios,1000);
   new ResizeObserver(encaixarIndoor).observe($('#inWrap'));
   window.addEventListener('resize',encaixarIndoor);
+  window.addEventListener('orientationchange',()=>setTimeout(encaixarIndoor,250));
   $('#btnInCheia').addEventListener('click',()=>{
-    if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
-    else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+    if(document.fullscreenElement){ document.exitFullscreen().catch(()=>{}); return; }
+    if(document.documentElement.requestFullscreen){
+      document.documentElement.requestFullscreen()
+        .then(()=>{ /* travar na horizontal quando o aparelho permitir */
+          if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{});
+        }).catch(()=>{});
+    }
   });
   window.addEventListener('mousemove',acordouIndoor);
   window.addEventListener('pointerdown',acordouIndoor);
   acordouIndoor();
+  renderTelasTv();
   iniciarPollLocal();
   registrarServiceWorker();
   atualizarPillNuvem('local');

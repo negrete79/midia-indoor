@@ -190,6 +190,102 @@ begin
   end if;
 end $$;
 
+-- ---------- 6. TABELA DE CAMADAS FAVORITAS ----------
+-- Cada linha é uma camada guardada pelo botão “⭐ Salvar como Favorita”
+-- no painel, para reutilizar em qualquer tela ou dispositivo.
+create table if not exists public.neon_favoritas (
+  id text primary key,
+  nome text default 'Favorita',
+  tipo text default 'texto',
+  conteudo jsonb default '{}'::jsonb,
+  imagem_url text default '',
+  video_urls jsonb default '[]'::jsonb,
+  config_json jsonb default '{}'::jsonb,
+  atualizado_em timestamptz default now()
+);
+
+-- ---------- 7. TABELA DE TELAS PRONTAS (PRESETS) ----------
+-- Montagens completas salvas (“Inauguração”, “Promoção”, “Normal”…).
+-- O campo "tela_ativa" na configuração diz qual tela está no ar nas TVs.
+create table if not exists public.neon_tel (
+  nome text primary key,
+  dados jsonb default '{}'::jsonb,
+  atualizado_em timestamptz default now()
+);
+
+alter table public.neon_config add column if not exists tela_ativa text;
+
+-- ---------- 8. ACESSO DAS NOVAS TABELAS (RLS) ----------
+alter table public.neon_favoritas enable row level security;
+alter table public.neon_tel enable row level security;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'neon_favoritas' and policyname = 'neon favoritas - leitura publica'
+  ) then
+    create policy "neon favoritas - leitura publica" on public.neon_favoritas
+      for select using (true);
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'neon_favoritas' and policyname = 'neon favoritas - inserir'
+  ) then
+    create policy "neon favoritas - inserir" on public.neon_favoritas
+      for insert with check (true);
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'neon_favoritas' and policyname = 'neon favoritas - editar'
+  ) then
+    create policy "neon favoritas - editar" on public.neon_favoritas
+      for update using (true) with check (true);
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'neon_favoritas' and policyname = 'neon favoritas - apagar'
+  ) then
+    create policy "neon favoritas - apagar" on public.neon_favoritas
+      for delete using (true);
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'neon_tel' and policyname = 'neon telas - leitura publica'
+  ) then
+    create policy "neon telas - leitura publica" on public.neon_tel
+      for select using (true);
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'neon_tel' and policyname = 'neon telas - inserir'
+  ) then
+    create policy "neon telas - inserir" on public.neon_tel
+      for insert with check (true);
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'neon_tel' and policyname = 'neon telas - editar'
+  ) then
+    create policy "neon telas - editar" on public.neon_tel
+      for update using (true) with check (true);
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'neon_tel' and policyname = 'neon telas - apagar'
+  ) then
+    create policy "neon telas - apagar" on public.neon_tel
+      for delete using (true);
+  end if;
+end $$;
+
 -- ---------- PRONTO ----------
 -- Agora é só abrir o NeonPlay, clicar em ☁️ Conectar e colar a
 -- "Project URL" e a chave "anon public". A primeira conexão sobe as
