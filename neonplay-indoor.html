@@ -1032,8 +1032,7 @@ function renderIndoor(){
 function encaixarIndoor(){
   const W=stageW(), H=stageH();
   const p=$('#inPalco'), inn=$('#inInner');
-const emPe=true;
-  document.body.classList.toggle('em-pe',emPe);
+const emPe=window.innerHeight>window.innerWidth;
   if(emPe){
     /* celular em pé: gira o palco 90° para a TV 16:9 ocupar a tela toda */
     const s=Math.max(0.05,Math.min(window.innerWidth/H, window.innerHeight/W));
