@@ -1,7 +1,12 @@
 /* Service Worker do NeonPlay — deixa o painel e o indoor instaláveis
    e funcionando offline (a tela fica em cache; os dados vêm do
-   Supabase/localStorage por cima). */
-const CACHE='neonplay-v2';
+   Supabase/localStorage por cima).
+
+   ESTRATÉGIA NETWORK-FIRST: a rede manda. Se o arquivo mudou no
+   servidor, o usuário recebe a versão nova imediatamente; o cache é
+   só fallback para quando a internet cair. Assim atualizações nunca
+   ficam presas numa versão velha. */
+const CACHE='neonplay-v3';
 const ARQUIVOS=[
   './neonplay-painel.html',
   './neonplay-indoor.html',
@@ -25,15 +30,17 @@ self.addEventListener('fetch',ev=>{
   const url=new URL(req.url);
   if(url.origin!==location.origin) return;   /* Supabase, fontes, clima etc: rede direto */
   ev.respondWith(
-    caches.match(req,{ignoreSearch:false}).then(achou=>{
-      if(achou) return achou;
-      return fetch(req).then(resp=>{
-        if(resp.ok && (url.pathname.endsWith('.html')||url.pathname.endsWith('.png')||url.pathname.endsWith('.manifest'))){
-          const copia=resp.clone();
-          caches.open(CACHE).then(c=>c.put(req,copia));
-        }
-        return resp;
-      }).catch(()=>{
+    fetch(req).then(resp=>{
+      /* resposta boa da rede: guarda no cache e devolve */
+      if(resp.ok && (url.pathname.endsWith('.html')||url.pathname.endsWith('.png')||url.pathname.endsWith('.manifest')||url.pathname.endsWith('.js'))){
+        const copia=resp.clone();
+        caches.open(CACHE).then(c=>c.put(req,copia));
+      }
+      return resp;
+    }).catch(()=>{
+      /* sem rede: tenta o cache */
+      return caches.match(req,{ignoreSearch:false}).then(achou=>{
+        if(achou) return achou;
         if(req.mode==='navigate') return caches.match(url.pathname.endsWith('neonplay-indoor.html')?'./neonplay-indoor.html':'./neonplay-painel.html');
         return Response.error();
       });

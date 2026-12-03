@@ -47,15 +47,38 @@ A partir daí: mudou no painel → a TV muda sozinha.
 
 ## 4. O que há de novo na edição
 
+- **Palco fixo ao rolar (celular/tablet)**: quando você desce a página para
+  editar, a visualização fica grudada no topo da tela, sempre visível.
+- **Mais cores e fontes**: cada campo de cor tem uma paleta de 14 cores de
+  um toque, e são **13 fontes** (Montserrat, Oswald, Archivo Black, Roboto
+  Condensed, Merriweather, Dancing Script, Pacifico, Lobster…).
+- **Mais pontos de encaixe**: as guias vermelhas agora pegam bordas, **terços,
+  oitavos e meio** do palco, além das bordas e centros das outras camadas.
+- **Letreiro**: animações nas letras (**neon, piscar, brilho deslizante, cores
+  dançando**) e **8 modelos prontos** (botão “🎨 Modelos de letreiro”).
+- **Letreiro com faixa transparente**: marque “Faixa transparente” para o texto
+  rolar por cima de fotos/vídeos, sem faixa colorida atrás.
+- **Sem menu “copiar imagem”**: segurar o dedo numa imagem do palco durante a
+  edição não abre mais o menu do Android.
 - **8 alças de redimensionamento** na camada selecionada (bordas e cantos).
 - **Alinhamento rápido**: esquerda/centro/direita, topo/meio/baixo e “ocupar a tela toda” — num clique.
 - **Ordem por passos**: ⬆ Subir / ⬇ Descer / ⏫ Frente máx / ⏬ Fundo máx, e atalhos **Ctrl + [ ]**.
-- **Guias de alinhamento** com outras camadas (bordas e centros) já existentes no arraste.
-- **Vídeo sempre uniforme**: novo campo **Enquadramento** — “Cobrir tela” (padrão,
-  preenche o quadro sem barras nem distorção), “Vídeo inteiro” (com barras) e
-  “Esticar”. MP4 e YouTube.
+- **Vídeo sempre uniforme**: campo **Enquadramento** — “Cobrir tela” (padrão),
+  “Vídeo inteiro” (com barras) e “Esticar”. MP4 e YouTube.
 
-## 5. Arquivos do kit
+## 5. Como atualizar o app no celular / TV (importante!)
+
+Os apps agora usam uma estratégia **rede primeiro**: ao abrir, buscam a versão
+nova no servidor e só usam o cache se a internet cair. Mesmo assim, se algum
+aparelho ainda estiver numa versão velha do cache:
+
+1. Copie os arquivos novos para a pasta do servidor (substituindo os antigos).
+2. No aparelho, **feche e abra o app** (ou puxe para atualizar a página no
+   Chrome). Ele sozinho troca o service worker antigo pelo novo.
+3. Se ainda aparecer velho: ⋮ → *Configurações* → *Histórico* → *Limpar dados*
+   (ou desinstale e instale de novo) — isso zera o cache antigo de vez.
+
+## 6. Arquivos do kit
 
 ```
 neonplay-painel.html      → app do painel (editor)
