@@ -1710,7 +1710,10 @@ initIndoor();
    - sem Supabase: confere o que o painel salvou neste mesmo navegador;
    - nada mudou: nada é redesenhado — os vídeos continuam de onde estão;
    - sem internet: o erro é ignorado em silêncio e o próximo ciclo tenta
-     de novo (o timer nunca para).
+     de novo (o timer nunca para); se a TV ligou sem internet ou perdeu a
+     nuvem no começo, ela reconecta sozinha;
+   - se a tabela de cenas (neon_tel) faltar ou falhar, a programação
+     principal continua sendo aplicada do mesmo jeito.
    É uma soma ao poll que já existia (6 s) — nenhuma função, variável ou
    linha antiga foi removida ou alterada. */
 let tmAuto7=0, auto7Inicio=0;
@@ -1722,13 +1725,19 @@ async function atualizarAuto7(){
   auto7Inicio=Date.now();
   try{
     if(nuvemOk&&supaCli){
-      /* o mesmo caminho que a TV já usa para acompanhar o painel */
+      /* A PROGRAMAÇÃO PRINCIPAL VEM PRIMEIRO e não depende da tabela de
+         cenas: assim uma falha em neon_tel (SQL antigo, tabela ausente)
+         não impede a TV de receber as alterações do painel. */
       const r=await nuvemCarregar();
-      const nomes=mesclarTelas(await nuvemTelasCarregar());
       const chave=chaveEstadoNuvem(r.cfg,r.camadas);
       if(chave!==ultimaChaveRemota) aplicarRemoto(r);
       else ultimoRemoto=r;
-      if(typeof aoTelasRemotas==='function') aoTelasRemotas(nomes);
+      /* cenas gravadas: erro aqui fica isolado neste try — a programação
+         acima já foi aplicada igualmente */
+      try{
+        const nomes=mesclarTelas(await nuvemTelasCarregar());
+        if(typeof aoTelasRemotas==='function') aoTelasRemotas(nomes);
+      }catch(e){}
       /* cena no ar: '' = a TV acompanha o editor ao vivo */
       const ativa=r.cfg?String(r.cfg.tela_ativa||''):'';
       if(ativa!==String(telaAtivaNuvem||'')){
@@ -1736,6 +1745,12 @@ async function atualizarAuto7(){
         if(typeof aoTrocarTelaAtiva==='function') aoTrocarTelaAtiva(ativa);
       }
     }else{
+      if(supaCred.url&&supaCred.key){
+        /* TV ligou sem internet ou a nuvem caiu no boot: tenta reconectar
+           em silêncio ('manual' não mostra erro na tela). Se ainda não
+           deu, segue no modo local até o próximo ciclo. */
+        try{ await conectarNuvem('manual'); }catch(e){}
+      }
       checarLocal();
     }
   }catch(e){ /* rede caiu ou serviço fora: mantém a tela e tenta de novo em 7 s */ }
