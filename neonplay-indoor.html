@@ -1103,26 +1103,35 @@ const cenaRemota=r=>(r&&r.cfg)?String(r.cfg.tela_ativa||''):'';
 /* POLL do indoor: acompanha o painel a cada 6 s (e as cenas prontas) */
 let telaAtivaNuvem=null;
 function iniciarPollNuvem(){
-  if(tmPollNuvem) return;
-  tmPollNuvem=setInterval(async()=>{
-    if(!nuvemOk) return;
-    try{
-      const r=await nuvemCarregar();
-      /* primeiro mescla as cenas, depois o estado principal: assim a TV
-         já tem os dados novos da cena que está no ar */
-      const nomes=mesclarTelas(await nuvemTelasCarregar());
-      const chave=chaveEstadoNuvem(r.cfg,r.camadas);
-      if(chave!==ultimaChaveRemota){ aplicarRemoto(r); }
-      else ultimoRemoto=r;
-      if(typeof aoTelasRemotas==='function') aoTelasRemotas(nomes);
-      /* cena no ar: '' = a TV acompanha o editor ao vivo */
-      const ativa=r.cfg?String(r.cfg.tela_ativa||''):'';
-      if(ativa!==String(telaAtivaNuvem||'')){
-        telaAtivaNuvem=ativa;
-        if(typeof aoTrocarTelaAtiva==='function') aoTrocarTelaAtiva(ativa);
+  if(tmPollNuvem) clearInterval(tmPollNuvem);
+  tmPollNuvem=setInterval(rodarPollNuvem, 4000);
+  rodarPollNuvem();
+  document.addEventListener('visibilitychange', () => {
+    if(!document.hidden) rodarPollNuvem();
+  });
+  window.addEventListener('focus', rodarPollNuvem);
+  window.addEventListener('online', rodarPollNuvem);
+}
+let pollRodando = false;
+async function rodarPollNuvem(){
+  if(pollRodando) return;
+  pollRodando = true;
+  try{
+    if(nuvemOk){
+      const r = await nuvemCarregar();
+      const nomes = mesclarTelas(await nuvemTelasCarregar());
+      const chave = chaveEstadoNuvem(r.cfg, r.camadas);
+      if(chave !== ultimaChaveRemota){ aplicarRemoto(r); }
+      else ultimoRemoto = r;
+      if(typeof aoTelasRemotas === 'function') aoTelasRemotas(nomes);
+      const ativa = r.cfg ? String(r.cfg.tela_ativa || '') : '';
+      if(ativa !== String(telaAtivaNuvem || '')){
+        telaAtivaNuvem = ativa;
+        if(typeof aoTrocarTelaAtiva === 'function') aoTrocarTelaAtiva(ativa);
       }
-    }catch(e){ /* rede caiu: mantém o que está na tela e tenta de novo */ }
-  },6000);
+    }
+  }catch(e){ console.log('Poll falhou', e); }
+  pollRodando = false;
 }
 
 async function conectarNuvem(origem){
@@ -1332,7 +1341,7 @@ async function nuvemTelasCarregar(){
   if(!supaCli) return [];
   const r=await supaCli.from('neon_tel').select('*').limit(200);
   if(r.error) throw traduzErroSupa(r.error);
-  return r.data||[];
+    if(!lo||rEm>=String(lo.atualizado_em||'')){
 }
 function mesclarTelas(remotas){
   const m=telasMap();
