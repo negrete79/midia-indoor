@@ -4,13 +4,16 @@
 --  sincronizado entre o painel e as TVs. Pode rodar num projeto novo
 --  (do zero) ou por cima de um projeto que já tinha outras tabelas:
 --
---    1. Tabela "neon_config" (uma linha só, id = 1: formato e fundo)
+--    1. Tabela "neon_config" (uma linha só, id = 1: formato, fundo,
+--       sentido do giro e a cena que está no ar)
 --    2. Tabela "neon_camadas" (cada bloco da tela, com posição, ordem
 --       e conteúdo em JSON)
 --    3. A linha 1 da configuração
 --    4. Acesso do painel e da TV (RLS: ler, salvar, inserir, apagar)
 --    5. Buckets do Storage "neonplay-imagens" (fotos do painel) e
 --       "neonplay-videos" (MP4), com leitura pública e upload liberado
+--    6. Tabelas das favoritas ("neon_favoritas") e das cenas gravadas
+--       no editor ("neon_tel")
 --
 --  Como usar: Supabase → SQL Editor → New query → cole tudo → Run.
 --  Pode rodar de novo sem medo: nada é recriado nem apagado se já
@@ -23,12 +26,14 @@
 
 -- ---------- 1. TABELA DE CONFIGURAÇÃO ----------
 -- A configuração é uma única linha (id = 1): formato da tela
--- (horizontal 16:9 ou vertical 9:16) e cor de fundo.
+-- (horizontal 16:9 ou vertical 9:16), cor de fundo, sentido em que a
+-- cena vertical vira numa TV deitada e a cena que está no ar.
 create table if not exists public.neon_config (
   id integer primary key
 );
 
 alter table public.neon_config add column if not exists orientacao text default 'horizontal'; -- horizontal | vertical
+alter table public.neon_config add column if not exists giro text default 'horario'; -- horario | antihorario | nenhum
 alter table public.neon_config add column if not exists fundo text default '#05070f';
 alter table public.neon_config add column if not exists atualizado_em timestamptz default now();
 

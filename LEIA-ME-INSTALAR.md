@@ -36,7 +36,10 @@ com a tela em cache se a internet cair.
 
 ## 3. Conectar ao Supabase (sincronizar com as TVs)
 
-1. No Supabase → **SQL Editor** → cole o conteúdo de `supabase-neonplay.sql` → **Run** (uma vez só).
+1. No Supabase → **SQL Editor** → cole o conteúdo de `supabase-neonplay.sql` → **Run**.
+   Se você já tinha o NeonPlay instalado, **rode de novo** depois de atualizar os
+   arquivos: o comando adiciona o que faltou (o sentido do giro, as cenas gravadas
+   e as favoritas) sem apagar nada do que já está salvo.
 2. Em **Settings → API keys** copie a **URL do projeto** e a chave **`sb_publishable_…`**.
 3. No Painel, clique em **☁️ Conectar**, cole os dois campos → **Testar e conectar**.
 4. Ainda no mesmo modal, clique em **🖥 Abrir Indoor** (prévia) ou
@@ -47,34 +50,58 @@ A partir daí: mudou no painel → a TV muda sozinha.
 
 ## 4. O que há de novo na edição
 
-- **TV sempre na horizontal**: no celular em pé, o conteúdo da TV gira 90° para
-  ocupar a tela toda e aparece o aviso “🔄 Vire o celular”. O botão ⛶ Tela cheia
-  tenta travar a rotação em paisagem quando o aparelho permite.
-- **Mini-prévia (picture-in-picture)**: ao rolar para baixo para editar, o palco
-  vira uma **mini-TV fixa no topo direito**, com botões **⛶ expandir** e **✕ fechar**.
-  A lista de camadas e as propriedades rolam livres — em telas a partir de 7 polegadas
-  a rolagem reserva a faixa da mini-prévia, nada passa por baixo dela.
-- **Vários vídeos na mesma camada**: adicione quantos vídeos quiser (link MP4 ou
-  YouTube, ou envie arquivo com o Supabase conectado). Ordene arrastando pelo ⠿ ou
-  com ⬆⬇, apague com 🗑. Na TV eles tocam **em sequência, em loop, sem tela preta**
-  entre um e outro (o próximo já carrega em segundo plano).
+- **Prévia presa no cabeçalho**: no celular, ao rolar para baixo para editar, o
+  palco vira uma **faixa fixa presa ao cabeçalho, só ele sozinho** — a lista de
+  camadas e as propriedades rolam por baixo dela, nada passa por cima. Botões
+  **⛶ expandir** (volta ao palco grande) e **✕ fechar** (recolhe a faixa; ao rolar
+  de volta ao topo ela volta sozinha).
+- **Horizontal | Vertical lado a lado**: a barra acima do palco (e também
+  **Ajustes da tela**, quando nenhuma camada está selecionada) tem os dois
+  formatos um do lado do outro. Trocar o formato não desarruma as camadas.
+- **Vertical vira TUDO na TV**: numa cena vertical exibida numa TV deitada, o
+  **palco inteiro gira 90°** — vídeos, letreiros, relógio, clima e textos juntos —
+  e ocupa a tela de ponta a ponta. O sentido é escolhido no painel (**↻ Horário**,
+  **↺ Anti-horário** ou **⊘ Não gira**, que deixa a cena em faixa no meio) e
+  também no botão **↻ Giro** da TV. No celular em pé com cena horizontal continua
+  aparecendo o aviso **“🔄 Vire o celular”**.
+- **🎬 Cenas (gravar e criar outras no editor)**: **💾 Gravar** guarda a tela
+  montada com um nome; **＋ Nova** abre uma cena em branco; **🎬 Cenas** lista as
+  gravadas — abra, **duplique**, **pôr na TV** ou apague cada uma. A barra mostra
+  a cena aberta e avisa **“alterações sem gravar”**. Na TV, as cenas aparecem
+  como botões no topo para trocar com 1 clique (tabela `neon_tel`).
+- **Vários vídeos na mesma aba**: dentro da camada de vídeo, o botão
+  **＋ Adicionar vídeo** aceita um link (MP4 ou YouTube) ou **vários de uma vez**
+  (um por linha). Ordene arrastando pelo ⠿ ou com ⬆⬇, apague com 🗑. Na TV eles
+  tocam **em sequência, em loop, sem tela preta** entre um e outro.
+- **✨ Modelos prontos em um só lugar** (botão **✨ Modelos prontos**, com abas):
+  - **🖥️ Telas prontas**: 7 montagens completas.
+  - **📢 Letreiros**: modelos de **ônibus, estação de ônibus, metrô, aeroporto,
+    shopping, lanchonete, cinema, senha, posto, farmácia e mercado** em painel de
+    LED, mais os clássicos e os de canto. Os textos (preços, horários, voos) são
+    exemplos — troque pelos seus.
+  - **✨ Letras animadas**: 11 modelos de texto prontos com **neon, piscar, brilho,
+    cores, batida, glitch, ondinha, pulinhos, girando, elástico** e **máquina de
+    escrever** (digita e apaga sem parar). O mesmo efeito pode ser escolhido nas
+    propriedades de qualquer texto ou letreiro.
+  - **🔤 Fontes**: **29 fontes** (Montserrat, Oswald, Anton, Bebas Neue, Bangers,
+    Orbitron, Press Start 2P, Dancing Script, Pacifico, Lobster…).
+  - **🕒 Relógios**: **digital, flip, analógico, neon e compacto**, com 24 h/AM-PM,
+    data e segundos.
+  - **🌤️ Clima**: **4 modelos** (hoje, grande, vários dias e barra), com sensação
+    térmica opcional.
+- **Letreiro nos cantos**: em **Posição rápida**, **⬅ Lado esquerdo** e
+  **Lado direito ➡** põem o letreiro em pé, ocupando a altura toda da tela, e a
+  direção pode ser **⬆ sobe** ou **⬇ desce**. Há também rodapé e topo.
+- **Letreiro com selo e estilo LED**: um **selo** (ex.: “ATENÇÃO”, nome da linha de
+  ônibus) na frente do texto, estilo **painel de LED** (letras pontilhadas) e
+  velocidade em um toque (**⚡ Rápido / 🚶 Médio / 🐢 Lento**).
 - **⭐ Favoritas**: salve qualquer camada como favorita (botão ⭐ na lista ou
   “Salvar como Favorita” nas propriedades). Na aba **⭐ Favoritas** você **aplica**
   na tela atual, **duplica** para criar variações e **exclui**. Com o Supabase
   conectado, as favoritas sincronizam com todos os aparelhos (tabela `neon_favoritas`).
-- **🗂 Telas prontas (presets)**: guarde montagens completas — “Inauguração”,
-  “Promoção”, “Normal”… — e troque entre elas **com 1 clique na TV** (botões no topo
-  do Indoor) ou no painel (botão **🗂 Telas prontas**). “📺 Definir na TV” troca o que
-  está no ar sem mexer na edição. Sincroniza na tabela `neon_tel`.
-- **Letreiro ainda melhor**: velocidade em um toque (**⚡ Rápido / 🚶 Médio / 🐢 Lento**),
-  ajuste fino em segundos, direção e cores — e o rolamento roda igual no painel e na TV,
-  sem travar (texto curto emenda a passagem sem vão).
-- **Mais cores e fontes**: paleta de 14 cores de um toque e **13 fontes** (Montserrat,
-  Oswald, Archivo Black, Roboto Condensed, Merriweather, Dancing Script, Pacifico, Lobster…).
+- **Mais cores e fontes**: paleta de 14 cores de um toque.
 - **Mais pontos de encaixe**: as guias vermelhas pegam bordas, **terços, oitavos e
   meio** do palco, além das bordas e centros das outras camadas.
-- **Animações nas letras**: **neon, piscar, brilho deslizante, cores dançando** e
-  **8 modelos prontos** (botão “🎨 Modelos de letreiro”).
 - **Faixa transparente**: marque “Faixa transparente” para o texto rolar por cima de
   fotos/vídeos, sem faixa colorida atrás.
 - **Sem menu “copiar imagem”**: segurar o dedo numa imagem do palco durante a edição

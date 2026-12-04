@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Poppins:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800;900&family=Oswald:wght@400;600;700&family=Archivo+Black&family=Roboto+Condensed:wght@400;700&family=Anton&family=Bebas+Neue&family=Playfair+Display:wght@700;800&family=Merriweather:wght@400;700;900&family=Dancing+Script:wght@700&family=Pacifico&family=Lobster&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Poppins:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800;900&family=Oswald:wght@400;600;700&family=Archivo+Black&family=Roboto+Condensed:wght@400;700&family=Anton&family=Bebas+Neue&family=Playfair+Display:wght@700;800&family=Merriweather:wght@400;700;900&family=Dancing+Script:wght@700&family=Pacifico&family=Lobster&family=Bangers&family=Luckiest+Guy&family=Bungee&family=Righteous&family=Titan+One&family=Permanent+Marker&family=Kaushan+Script&family=Satisfy&family=Orbitron:wght@500;800&family=Russo+One&family=Fredoka:wght@500;700&family=Monoton&family=Black+Ops+One&family=Barlow+Condensed:wght@400;700&family=Exo+2:wght@500;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -59,33 +59,94 @@ button{font-family:inherit}
 
 /* conteúdo dentro das camadas */
 .tv-texto{width:100%;height:100%;display:flex;align-items:center;line-height:1.08;padding:1% 2%;white-space:pre-wrap;word-break:break-word}
-.tv-letreiro{width:100%;height:100%;display:flex;align-items:center;overflow:hidden}
+.txt-corpo{min-width:0;max-width:100%}
+.tv-letreiro{width:100%;height:100%;display:flex;align-items:center;overflow:hidden;position:relative}
+.lt-rolagem{flex:1;min-width:0;height:100%;display:flex;align-items:center;overflow:hidden}
 .lt-faixa{display:flex;white-space:nowrap;will-change:transform}
 .lt-item{padding-right:70px;font-weight:700;letter-spacing:1px}
 @keyframes ltEsq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes ltDir{from{transform:translateX(-50%)}to{transform:translateX(0)}}
-/* animações das letras do letreiro */
+/* animações das letras (servem ao letreiro E ao texto) */
 @keyframes ltNeonPulse{0%,100%{text-shadow:0 0 4px rgba(255,255,255,.9),0 0 14px currentColor,0 0 34px currentColor}50%{text-shadow:0 0 2px rgba(255,255,255,.55),0 0 7px currentColor,0 0 16px currentColor}}
 @keyframes ltPiscar{0%,54%,100%{opacity:1}58%,88%{opacity:.22}}
 @keyframes ltBrilhoMove{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @keyframes ltDancar{0%{filter:hue-rotate(0deg) saturate(1.3)}100%{filter:hue-rotate(360deg) saturate(1.3)}}
+@keyframes ltOnda{0%,100%{transform:translateY(0)}50%{transform:translateY(-.22em)}}
+@keyframes ltPulo{0%,100%{transform:translateY(0) scale(1,1)}28%{transform:translateY(0) scale(1.12,.84)}46%{transform:translateY(-.42em) scale(.94,1.1)}62%{transform:translateY(0) scale(1.08,.88)}74%{transform:translateY(-.12em) scale(1)}84%{transform:translateY(0) scale(1.04,.95)}}
+@keyframes ltGira{0%{transform:rotate(0)}28%{transform:rotate(360deg)}100%{transform:rotate(360deg)}}
+@keyframes ltElastico{0%,100%{transform:scale(1,1)}30%{transform:scale(1.24,.8)}60%{transform:scale(.86,1.14)}}
+@keyframes ltBatida{0%,100%{transform:scale(1)}12%{transform:scale(1.14)}24%{transform:scale(1)}36%{transform:scale(1.09)}48%{transform:scale(1)}}
+@keyframes ltGlitch{0%,86%,100%{transform:none;text-shadow:none}88%{transform:translate(-.07em,.05em);text-shadow:.09em 0 #ff2d95,-.09em 0 #22d3ee}93%{transform:translate(.07em,-.05em);text-shadow:-.09em 0 #ff2d95,.09em 0 #22d3ee}97%{transform:translate(-.03em,0);text-shadow:.05em 0 #22d3ee}}
 .lt-efeito-neon{animation:ltNeonPulse 1.7s ease-in-out infinite}
 .lt-efeito-piscar{animation:ltPiscar 1.5s steps(1,end) infinite}
-.lt-efeito-brilho{background:linear-gradient(100deg,var(--ltc,#FFC98A) 35%,#fff 50%,var(--ltc,#FFC98A) 65%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ltBrilhoMove 2.6s linear infinite}
+.lt-efeito-brilho{background:linear-gradient(100deg,var(--ltc,#FFC98A) 35%,#fff 50%,var(--ltc,#FFC98A) 65%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none!important;animation:ltBrilhoMove 2.6s linear infinite}
 .lt-efeito-cores{animation:ltDancar 3s linear infinite}
+/* efeitos letra a letra: cada letra é um .lt-letra com um pequeno atraso
+   em cascata (o atraso vem no style, calculado no runtime) */
+.lt-letra{display:inline-block;white-space:pre;transform-origin:50% 72%}
+.lt-efeito-onda .lt-letra{animation:ltOnda 1.5s ease-in-out infinite}
+.lt-efeito-pulos .lt-letra{animation:ltPulo 1.5s ease-in-out infinite}
+.lt-efeito-gira .lt-letra{animation:ltGira 2.4s cubic-bezier(.5,0,.3,1) infinite}
+.lt-efeito-elastico .lt-letra{animation:ltElastico 1.4s ease-in-out infinite}
+.lt-efeito-batida{display:inline-block;animation:ltBatida 1.3s ease-in-out infinite}
+.lt-efeito-glitch{display:inline-block;animation:ltGlitch 2.8s steps(1,end) infinite}
+/* máquina de escrever: o runtime acende as letras uma a uma (.dt-on) */
+.lt-efeito-digitar .lt-letra{opacity:0}
+.lt-efeito-digitar .lt-letra.dt-on{opacity:1}
+
+/* painel de LED (pontos): máscara de bolinhas por cima do texto + brilho */
+.led-pontos .lt-item{text-shadow:0 0 5px currentColor,0 0 12px currentColor}
+.led-pontos::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+  background-image:radial-gradient(circle,rgba(255,255,255,.09) 0 30%,transparent 34%);
+  background-size:var(--lt-ponto,4px) var(--lt-ponto,4px)}
+.led-pontos::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+  background-image:radial-gradient(circle,transparent 0 33%,#000 36%);
+  background-size:var(--lt-ponto,4px) var(--lt-ponto,4px)}
+/* selo fixo à esquerda (ex.: "PARTIDAS") com o texto rolando ao lado */
+.lt-rotulo{flex:none;align-self:stretch;display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:0 .9em;font-weight:800;letter-spacing:.04em;white-space:nowrap;line-height:1.05;z-index:4;
+  border-right:.14em solid rgba(0,0,0,.22)}
+
+/* relógio — modelos */
 .tv-relogio{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:2%}
 .rel-hora{font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .rel-data{opacity:.85;font-weight:600;line-height:1.2;text-align:center}
+.tv-relogio.rel-compacto{flex-direction:row;flex-wrap:wrap;gap:.45em}
+.tv-relogio.rel-analogico{flex-direction:row;flex-wrap:wrap;gap:.35em}
+.rel-lado{display:flex;flex-direction:column;align-items:center;gap:.15em;min-width:0}
+.rel-svg{flex:none;aspect-ratio:1;max-width:100%}
+.rel-flip{display:flex;align-items:center;gap:.12em;line-height:1}
+.rel-fd{display:inline-grid;place-items:center;min-width:.66em;padding:.07em .1em;border-radius:.12em;position:relative;
+  color:#f5f7ff;line-height:1.22;font-variant-numeric:tabular-nums;
+  background:linear-gradient(#2f3546 0 49.6%,#161a24 49.6% 50.4%,#242a38 50.4% 100%);
+  box-shadow:inset 0 -1px 0 rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.45)}
+.rel-fd::after{content:"";position:absolute;left:6%;right:6%;top:50%;height:1px;background:rgba(0,0,0,.6)}
+.rel-sep{opacity:.9;transform:translateY(-.07em);font-weight:800}
+.rel-moldura{display:inline-flex;align-items:center;justify-content:center;padding:.14em .5em;border-radius:.35em;
+  border:.055em solid currentColor;background:rgba(0,0,0,.35);
+  box-shadow:0 0 .18em currentColor,inset 0 0 .22em currentColor}
+.rel-moldura .rel-hora{text-shadow:0 0 5px rgba(255,255,255,.8),0 0 16px currentColor,0 0 34px currentColor}
+
+/* clima — modelos */
 .tv-clima{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:3% 4%}
 .cl-atual{display:flex;align-items:center;gap:14px}
 .cl-emoji{font-size:2em;line-height:1}
 .cl-info{display:flex;flex-direction:column;gap:2px}
 .cl-temp{font-weight:800;line-height:1}
 .cl-sens,.cl-cid{opacity:.85;font-weight:600}
-.cl-dias{display:flex;gap:10px;flex-wrap:wrap}
+.cl-dias{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .cl-dia{display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(255,255,255,.08);border-radius:12px;padding:8px 10px;font-weight:700}
+.cl-dia.hoje{outline:2px solid currentColor}
 .cl-dia em{font-style:normal;font-size:1.35em;line-height:1}
 .cl-dia span{font-size:.62em;opacity:.85;white-space:nowrap}
+.cl-gigante{display:flex;align-items:center;justify-content:center;gap:.18em;line-height:1}
+.cl-gigante .cl-emoji{font-size:1.5em}
+.cl-num{font-weight:900;line-height:.95;font-size:2.7em;letter-spacing:-.04em}
+.cl-desc{text-align:center;font-weight:600;opacity:.92;line-height:1.25}
+.cl-barra{display:flex;align-items:center;justify-content:center;gap:.55em;white-space:nowrap;font-weight:700;overflow:hidden}
+.cl-barra .cl-emoji{font-size:1.3em}
+.cl-sep{opacity:.4}
+
 .tv-qr{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6%;text-align:center;padding:4%;min-height:0}
 .tv-qr img{height:74%;aspect-ratio:1;width:auto;max-width:100%;object-fit:contain;border-radius:8px;background:#fff}
 .tv-qr .qr-leg{font-weight:700;line-height:1.2;overflow:hidden}
@@ -107,40 +168,86 @@ button{font-family:inherit}
 @keyframes toastIn{from{opacity:0;transform:translateY(8px)}}
 </style>
 
+
 <title>NeonPlay — Painel de Edição</title>
 <meta name="theme-color" content="#05070f">
 <link rel="manifest" href="neonplay-painel.manifest">
 <style>
-/* ---------- topo ---------- */
-.topo{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-  padding:10px clamp(10px,2vw,18px);background:rgba(7,10,22,.78);backdrop-filter:blur(14px);
+/* ---------- estrutura da página ----------
+   O app ocupa a tela inteira: cabeçalho fixo em cima e, logo abaixo, a
+   faixa da PRÉVIA (só ela) e então a área de edição — lista de camadas e
+   propriedades. A página em si não rola — assim a prévia consegue ficar
+   presa no cabeçalho. */
+html,body{height:100%;overflow:hidden}
+.topo{position:fixed;left:0;right:0;top:0;z-index:50;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px clamp(10px,2vw,18px);background:rgba(7,10,22,.82);backdrop-filter:blur(14px);
   border-bottom:1px solid var(--borda)}
 .marca{display:flex;align-items:center;gap:10px}
 .marca-icone{width:36px;height:36px;border-radius:11px;background:var(--grad);display:grid;place-items:center;flex:none;box-shadow:0 6px 16px rgba(109,94,252,.4)}
 .marca-icone svg{width:17px;height:17px;color:#fff}
 .marca-txt b{font-size:16px;letter-spacing:.4px;display:block;line-height:1.1}
 .marca-txt span{font-size:10px;color:var(--texto2);text-transform:uppercase;letter-spacing:2.4px;font-weight:700}
-.topo-acoes{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.topo-acoes{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .btn-trava{background:rgba(255,180,84,.14);border-color:rgba(255,180,84,.45);color:#ffd9a0}
 .btn-trava:hover{background:rgba(255,180,84,.24)}
 .btn-trava.destravado{background:rgba(255,84,112,.14);border-color:rgba(255,84,112,.5);color:#ffc0cb}
 .btn-icone{width:38px;padding:0;justify-content:center}
 
-/* ---------- layout ---------- */
-.layout{display:grid;grid-template-columns:minmax(190px,242px) minmax(0,1fr) minmax(252px,330px);
-  gap:12px;padding:12px;max-width:1720px;margin:0 auto;align-items:stretch}
-@media (min-width:981px){ .layout{height:calc(100vh - 61px)} }
+/* ---------- layout ----------
+   Em qualquer tamanho de tela a ordem é a mesma: logo abaixo do cabeçalho
+   vem a faixa da prévia (só ela) e, embaixo, os controles de edição — lista
+   de camadas e propriedades. Na tela compacta (até 980px) tudo fica em
+   coluna e a área de edição rola; na tela grande a prévia é uma faixa fixa
+   e a lista e as propriedades ficam lado a lado, cada uma rolando por dentro. */
+.layout{position:fixed;left:0;right:0;top:var(--topoH,61px);bottom:0;z-index:1;
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:12px;padding:12px;max-width:1720px;margin:0 auto;
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  transition:top .22s ease}
 .cartao{background:var(--painel);border:1px solid var(--borda);border-radius:16px;backdrop-filter:blur(12px);box-shadow:var(--sombra);min-width:0}
 @media (min-width:981px){
-  .cartao{display:flex;flex-direction:column;overflow:hidden}
-  .lista-camadas,.props-corpo{flex:1;overflow-y:auto}
-  .palco-area{flex:1;overflow:hidden}
+  .layout{grid-template-columns:minmax(0,1fr) minmax(300px,380px);grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+  .cartao{display:flex;flex-direction:column;overflow:hidden;min-height:0}
+  .cartao-palco{grid-column:1/-1}
+  /* a faixa da prévia cresce com a altura da tela e sempre deixa lugar
+     para a lista e as propriedades embaixo */
+  .palco-area{flex:none;height:clamp(190px,calc(100vh - 640px),470px);padding:14px}
+  .lista-camadas,.props-corpo{flex:1;overflow-y:auto;min-height:0}
+  .lista-camadas{max-height:none}
 }
 .cartao-titulo{padding:13px 16px;font-size:13px;font-weight:700;letter-spacing:.3px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--borda);gap:8px}
 .contagem{font-size:11px;font-weight:700;color:var(--texto2);background:rgba(255,255,255,.06);padding:3px 9px;border-radius:999px}
 
+/* ---------- controle lado a lado (Horizontal | Vertical) ---------- */
+.seg{display:inline-flex;border:1px solid var(--borda);border-radius:11px;padding:3px;gap:3px;background:rgba(8,12,26,.6);flex:none;max-width:100%}
+.seg button{flex:1 1 auto;border:0;background:transparent;color:var(--texto2);font-weight:700;font-size:12.5px;padding:8px 12px;border-radius:8px;cursor:pointer;
+  white-space:nowrap;transition:.15s;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.seg button:hover{color:var(--texto);background:rgba(255,255,255,.06)}
+.seg button.ativa{background:var(--grad);color:#fff;box-shadow:0 4px 12px rgba(109,94,252,.4)}
+.seg.mini button{padding:6px 9px;font-size:11.5px}
+.seg-bloco{display:flex;width:100%;flex-wrap:wrap}
+
+/* ---------- barra da cena (formato + gravar/nova/cenas), no topo do palco ---------- */
+.palco-topo{flex:none;border-bottom:1px solid var(--borda)}
+.aviso-trava{margin:8px 10px 0;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;color:#ffd9a0;background:rgba(255,180,84,.1);border:1px solid rgba(255,180,84,.35);padding:6px 8px 6px 12px;border-radius:11px}
+.aviso-trava span{flex:1}
+.palco-barra{display:flex;gap:8px;align-items:center;padding:8px 10px;flex-wrap:wrap}
+.cena-acoes-topo{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.barra-cena{padding:0 10px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.barra-cena .cena-info{flex:1 1 100%}
+.cena-info{min-width:0;font-size:11.5px;font-weight:700;color:var(--texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cena-info i{font-style:normal;color:var(--alerta)}
+@media (min-width:981px){
+  /* na tela grande a barra é uma linha só: formato e giro à esquerda,
+     ferramentas e botões da cena à direita */
+  .palco-topo{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-right:10px}
+  .aviso-trava{order:-2;flex:1 1 100%}
+  .barra-cena{order:-1;flex:1 1 300px;padding:4px 0}
+  .barra-cena .cena-info{flex:1 1 0}
+  .palco-barra{flex:0 0 auto;padding:8px 0 8px 10px}
+}
+
 /* ---------- lista de camadas ---------- */
-.lista-camadas{padding:8px;display:flex;flex-direction:column;gap:5px;max-height:46vh}
+.lista-camadas{padding:8px;display:flex;flex-direction:column;gap:5px;max-height:46vh;flex:none}
 .item-camada{display:flex;align-items:center;gap:7px;padding:8px 9px;border-radius:11px;border:1px solid transparent;cursor:pointer;transition:.15s;user-select:none}
 .item-camada:hover{background:rgba(255,255,255,.05)}
 .item-camada.ativa{background:rgba(109,94,252,.16);border-color:rgba(109,94,252,.5)}
@@ -152,17 +259,14 @@ button{font-family:inherit}
 .icone-btn svg{width:14px;height:14px}
 .icone-btn.on{color:var(--acc2)}
 .icone-btn.perigo:hover{color:var(--perigo)}
-.lista-acoes{padding:10px;border-top:1px solid var(--borda);display:flex;flex-direction:column;gap:8px}
+.lista-acoes{padding:10px;border-top:1px solid var(--borda);display:flex;flex-direction:column;gap:8px;flex:none}
 .chips-tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .chip{padding:9px 4px;font-size:10.5px;font-weight:600;border-radius:10px;border:1px solid var(--borda);background:rgba(255,255,255,.04);color:var(--texto);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;transition:.15s;-webkit-tap-highlight-color:transparent}
 .chip:hover{border-color:var(--acc1);background:rgba(109,94,252,.14);transform:translateY(-1px)}
 .chip em{font-size:16px;font-style:normal}
 
 /* ---------- palco do painel ---------- */
-.palco-barra{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--borda);min-height:48px;flex-wrap:wrap}
-.aviso-trava{flex:1;min-width:220px;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;color:#ffd9a0;background:rgba(255,180,84,.1);border:1px solid rgba(255,180,84,.35);padding:6px 8px 6px 12px;border-radius:11px}
-.aviso-trava span{flex:1}
-.palco-ferramentas{margin-left:auto;display:flex;gap:6px;align-items:center}
+.palco-ferramentas{display:flex;gap:6px;align-items:center}
 .zoom{font-size:11px;color:var(--texto2);font-weight:600;min-width:44px;text-align:right}
 .palco-area{padding:18px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;min-height:300px}
 .palco.editavel{outline:2px dashed rgba(109,94,252,.6);outline-offset:3px}
@@ -181,11 +285,11 @@ button{font-family:inherit}
   font-size:12px;font-weight:600;color:var(--texto2);z-index:30;pointer-events:none;max-width:94%}
 .palco-velo b{color:#ffd9a0}
 .velo-curto{display:none}
-.rodape-dicas{padding:8px 14px;font-size:11px;color:var(--texto2);border-top:1px solid var(--borda)}
+.rodape-dicas{padding:8px 14px;font-size:11px;color:var(--texto2);border-top:1px solid var(--borda);flex:none}
 @media (max-width:640px){ .rodape-dicas{display:none} .velo-longo{display:none} .velo-curto{display:inline} }
 
 /* ---------- propriedades ---------- */
-.props-corpo{padding:12px;display:flex;flex-direction:column;gap:12px;max-height:none}
+.props-corpo{padding:12px;display:flex;flex-direction:column;gap:12px;max-height:none;flex:none}
 .props-bloqueado{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:28px 14px;color:var(--texto2);font-size:13px;line-height:1.55}
 .props-bloqueado b{font-size:30px}
 .grupo{border:1px solid var(--borda);border-radius:13px;padding:11px;display:flex;flex-direction:column;gap:9px;background:rgba(255,255,255,.025)}
@@ -217,18 +321,26 @@ button{font-family:inherit}
 .btn-add-img{border:1.5px dashed rgba(255,255,255,.22);border-radius:10px;padding:9px;font-size:12px;font-weight:600;color:var(--texto2);background:transparent;cursor:pointer;transition:.15s}
 .btn-add-img:hover{border-color:var(--acc2);color:var(--texto)}
 .alinhar-btn{padding:7px 4px;font-size:11px}
+.add-linha{display:flex;gap:6px;align-items:stretch}
+.add-linha input,.add-linha textarea{flex:1;min-width:0;background:rgba(8,12,26,.72);border:1px solid var(--borda);border-radius:9px;color:var(--texto);padding:8px 10px;font-size:12.5px;outline:none;font-family:inherit;resize:vertical}
+.add-linha input:focus,.add-linha textarea:focus{border-color:var(--acc1)}
+.add-linha .btn{flex:none;align-self:stretch}
 
 /* ---------- prévia TV ---------- */
 .tv{position:fixed;inset:0;background:#000;z-index:100;display:flex;align-items:center;justify-content:center}
 .tv.sem-mouse{cursor:none}
-.tv-palco{position:relative;overflow:hidden;flex:none}
+.tv-palco{position:relative;overflow:hidden;flex:none;background:#000}
 .tv-ctrl{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:110;transition:opacity .4s}
 .tv-ctrl .btn{background:rgba(255,255,255,.09);backdrop-filter:blur(8px)}
 .tv.sem-mouse .tv-ctrl{opacity:0;pointer-events:none}
+.tv-aviso{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:110;padding:8px 14px;border-radius:999px;background:rgba(7,10,22,.86);
+  border:1px solid rgba(255,180,84,.4);color:#ffd9a0;font-size:12px;font-weight:700;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+.tv.sem-mouse .tv-aviso{opacity:0;transition:opacity .4s}
 
 /* ---------- modal ---------- */
 .modal-fundo{position:fixed;inset:0;background:rgba(3,5,12,.68);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:200;padding:16px}
 .modal{width:min(430px,100%);max-height:88vh;overflow-y:auto;background:rgba(12,18,38,.96);border:1px solid var(--borda);border-radius:18px;padding:22px;box-shadow:var(--sombra);animation:modalIn .22s ease}
+.modal.largo{width:min(640px,100%)}
 @keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.97)}}
 .modal h3{font-size:17px;margin-bottom:8px}
 .modal p{font-size:13px;color:var(--texto2);line-height:1.6}
@@ -239,24 +351,45 @@ button{font-family:inherit}
 .segurar.perigo{border-color:rgba(255,84,112,.55);background:rgba(255,84,112,.12);color:#ffbac3}
 .segurar.perigo .fill{background:linear-gradient(90deg,rgba(255,84,112,.35),rgba(255,84,112,.6))}
 .segurar.ok{border-color:var(--ok);color:#b8f5d6}
-.modelos-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.modal-abas{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.modal-aba{padding:7px 11px;border-radius:999px;border:1px solid var(--borda);background:transparent;color:var(--texto2);font-weight:700;font-size:12px;cursor:pointer;transition:.15s;-webkit-tap-highlight-color:transparent}
+.modal-aba:hover{color:var(--texto);background:rgba(255,255,255,.05)}
+.modal-aba.ativa{background:rgba(109,94,252,.22);border-color:rgba(109,94,252,.6);color:var(--texto)}
+.modal-sec{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--texto2);margin:14px 0 2px}
+.modelos-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
 @media (max-width:560px){ .modelos-grid{grid-template-columns:1fr} }
-.modelo-card{border:1px solid var(--borda);border-radius:14px;padding:13px;cursor:pointer;background:rgba(255,255,255,.03);transition:.15s;text-align:left;color:var(--texto);display:flex;flex-direction:column;gap:4px;-webkit-tap-highlight-color:transparent}
+.modelo-card{border:1px solid var(--borda);border-radius:14px;padding:13px;cursor:pointer;background:rgba(255,255,255,.03);transition:.15s;text-align:left;color:var(--texto);display:flex;flex-direction:column;gap:4px;-webkit-tap-highlight-color:transparent;font-family:inherit}
 .modelo-card:hover{border-color:var(--acc1);background:rgba(109,94,252,.12);transform:translateY(-2px)}
 .modelo-card em{font-style:normal;font-size:22px}
 .modelo-card b{font-size:13.5px}
 .modelo-card span{font-size:11px;color:var(--texto2);line-height:1.45}
-.let-prev{display:block;border-radius:8px;padding:7px 10px;margin-top:5px;white-space:nowrap;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+.let-prev{display:block;position:relative;border-radius:8px;padding:7px 10px;margin-top:5px;white-space:nowrap;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
 .let-prev b{font-size:15px;letter-spacing:1px;font-weight:700}
+.let-prev.led b{text-shadow:0 0 5px currentColor,0 0 12px currentColor}
+.let-prev.led::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,transparent 0 33%,#000 38%);background-size:4px 4px}
+.let-prev .lt-rotulo{font-size:12px;padding:0 .6em;align-self:center;border-right:.14em solid rgba(0,0,0,.22)}
+.fonte-card b{font-size:20px;line-height:1.15;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .resultado-cidade{display:flex;flex-direction:column;gap:6px;margin-top:12px}
 .resultado-cidade .btn{justify-content:flex-start;text-align:left}
 
+/* ---------- cenas (lista no modal) ---------- */
+.cena-item{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:12px;border:1px solid var(--borda);background:rgba(255,255,255,.03);margin-top:8px;flex-wrap:wrap}
+.cena-item.ativa{border-color:rgba(109,94,252,.65);background:rgba(109,94,252,.14)}
+.cena-nome{flex:1;min-width:0;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cena-tags{display:flex;gap:4px;flex:none;flex-wrap:wrap}
+.cena-tag{font-size:10px;font-weight:800;letter-spacing:.4px;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.cena-tag.editor{background:rgba(109,94,252,.24);color:#cfc9ff}
+.cena-tag.ar{background:rgba(61,220,151,.18);color:#9df3cd}
+.cena-acoes{display:flex;gap:6px;width:100%}
+.cena-acoes .btn{flex:1;justify-content:center;padding:7px 6px;font-size:12px}
+.cena-acoes .btn:disabled{opacity:.45;cursor:default}
+.cena-acoes .icone-btn{width:32px;height:30px;border:1px solid var(--borda);border-radius:9px}
+.cena-acoes .icone-btn.on{border-color:var(--perigo);color:var(--perigo)}
+
 /* ---------- responsivo ---------- */
-@media (max-width:1180px){ .layout{grid-template-columns:minmax(178px,212px) minmax(0,1fr) minmax(236px,288px)} }
 @media (max-width:980px){
-  .layout{display:flex;flex-direction:column}
-  .cartao-palco{order:-1}
-  .palco-area{padding:10px;min-height:320px}
+  /* o palco ocupa a largura, na proporção do formato; o vertical não passa da metade da tela */
+  .palco-area{padding:10px;min-height:150px;aspect-ratio:16/9;max-height:52vh}
   .lista-camadas{max-height:none}
   .marca-tag{display:none}
   .btn{padding:8px 11px;font-size:12px}
@@ -270,30 +403,27 @@ button{font-family:inherit}
   .marca-txt span{display:none}
   .item-camada{padding:9px 7px}
   .aviso-trava{font-size:11px}
+  .topo{gap:6px}
+  .topo-acoes{gap:6px}
 }
 
-/* ---------- mini-preview (picture-in-picture) ----------
-   Ao rolar para baixo para editar, o palco vira uma mini-TV fixa
-   no topo (abaixo do cabeçalho), com botões de expandir e fechar.
-   A lista de camadas e o painel de propriedades rolam livres. */
-.pii-tag{display:none;font-size:11px;font-weight:800;letter-spacing:1px;color:var(--texto2)}
-/* espelho que reserva o espaço do palco no fluxo quando ele vira mini-TV
-   (evita salto/encolhimento da página na hora da troca).
-   Altura controlada por JS; fora do modo pii fica colapsado. */
-#piiEspaco{height:0;overflow:hidden}
-@media (min-width:981px){ #piiEspaco{display:none!important} }
-.pii-acoes{display:none;gap:6px;margin-left:auto}
-body.pii .pii-tag{display:inline}
+/* ---------- prévia presa no topo (celular/tablet) ----------
+   Ao rolar para baixo para editar, o palco sai da página e vira uma faixa
+   fixa, colada no cabeçalho — só ele nessa faixa. A lista de camadas e as
+   propriedades rolam abaixo dela: nada passa por cima da prévia. */
+.pii-acoes{display:none;flex-direction:column;justify-content:center;gap:6px;padding:0 6px 0 2px;flex:none}
+.pii-acoes .btn{width:34px;height:34px;padding:0;justify-content:center}
 body.pii .pii-acoes{display:flex}
-body.pii .aviso-trava{display:none}
-body.pii .palco-ferramentas{display:none}
-body.pii .cartao-palco{position:sticky;top:var(--topoH,54px);width:100%;z-index:50;background:rgba(9,12,24,.98);border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.65);border-color:rgba(109,94,252,.6)}
-body.pii .cartao-palco .palco-barra{min-height:34px;padding:3px 8px;border-bottom:1px solid var(--borda)}
-body.pii .cartao-palco .palco-area{padding:5px;min-height:0;max-height:44vh}
-body.pii .cartao-palco .rodape-dicas{display:none}
-/* em telas a partir de 701px, a rolagem reserve a faixa da mini-TV:
-   nada rola por baixo dela (no celular pequeno ela fica no canto) */
-@media (min-width:701px){ body.pii .layout{padding-right:calc(min(250px,46vw) + 20px)} }
+body.pii .cartao-palco{position:fixed;left:0;right:0;top:var(--topoH,61px);height:var(--previaH,118px);z-index:49;order:0;
+  display:flex;flex-direction:row;align-items:stretch;border:0;border-radius:0;box-shadow:none;
+  background:rgba(7,10,22,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(109,94,252,.55);
+  animation:previaEntra .24s ease}
+@keyframes previaEntra{from{opacity:0;transform:translateY(-40%)}}
+body.pii .cartao-palco .palco-topo,body.pii .cartao-palco .rodape-dicas,body.pii .palco-velo{display:none}
+body.pii .cartao-palco .palco-area{flex:1;min-width:0;height:100%;min-height:0;max-height:none;padding:5px 2px 5px 8px;aspect-ratio:auto!important}
+body.pii .layout{top:calc(var(--topoH,61px) + var(--previaH,118px))}
+body.pii.pii-fechado .cartao-palco{display:none}
+body.pii.pii-fechado .layout{top:var(--topoH,61px)}
 
 /* ---------- abas Camadas / Favoritas ---------- */
 .abas{display:flex;gap:6px;padding:8px 10px 0}
@@ -322,7 +452,7 @@ body.pii .cartao-palco .rodape-dicas{display:none}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></svg>
     </button>
     <button class="btn btn-icone" id="btnImportar" title="Importar configuração">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 7l5-5 5 5"/><path d="M4 21h16"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 7l5-5 5 5"/></svg>
     </button>
     <button class="btn btn-icone" id="btnResetar" title="Começar do zero (apaga tudo)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
@@ -336,8 +466,50 @@ body.pii .cartao-palco .rodape-dicas{display:none}
   </div>
 </header>
 
-<main class="layout">
-  <div id="piiEspaco"></div>
+<main class="layout" id="layout">
+  <section class="cartao cartao-palco">
+    <div class="palco-topo">
+      <div class="aviso-trava escondido" id="avisoTrava">
+        <span>🔓 Edição ativa — arraste para ajustar. Trava automática após 90 s sem uso.</span>
+        <button class="btn mini" id="btnTravarAgora">Travar agora</button>
+      </div>
+      <div class="palco-barra">
+        <div class="palco-ferramentas">
+          <button class="btn mini" id="btnGrade">▦ Grade</button>
+          <span class="zoom" id="zoomInfo"></span>
+        </div>
+        <div class="cena-acoes-topo">
+          <button class="btn mini btn-primario" id="btnCenaGravar" title="Gravar a tela atual nesta cena">💾 Gravar</button>
+          <button class="btn mini" id="btnCenaNova" title="Criar outra cena, em branco">＋ Nova</button>
+          <button class="btn mini" id="btnCenas" title="Ver e trocar as cenas gravadas">🎬 Cenas</button>
+        </div>
+      </div>
+      <div class="barra-cena">
+        <div class="seg" id="segOrient" role="group" aria-label="Formato da tela">
+          <button type="button" data-orient="horizontal" class="ativa">▭ Horizontal</button>
+          <button type="button" data-orient="vertical">▯ Vertical</button>
+        </div>
+        <div class="seg mini escondido" id="segGiro" role="group" aria-label="Sentido do giro numa TV deitada">
+          <button type="button" data-giro="horario" class="ativa">↻ Horário</button>
+          <button type="button" data-giro="antihorario">↺ Anti-horário</button>
+          <button type="button" data-giro="nenhum">⊘ Não gira</button>
+        </div>
+        <span class="cena-info" id="cenaInfo"></span>
+      </div>
+    </div>
+    <div class="palco-area" id="palcoArea">
+      <div class="palco" id="palco">
+        <div class="palco-inner" id="palcoInner"></div>
+        <div class="palco-velo" id="veloTrava"><b>🔒</b><span class="velo-longo">Camadas protegidas — destrave no cadeado para editar</span><span class="velo-curto">Protegido</span></div>
+      </div>
+    </div>
+    <div class="rodape-dicas">Setas movem · Shift + setas 5× · Ctrl + [ ] muda a ordem · Del apaga · Ctrl + D duplica · Esc trava</div>
+    <div class="pii-acoes" id="piiAcoes">
+      <button class="btn mini" id="btnPiiExp" title="Expandir a prévia (voltar ao palco)">⛶</button>
+      <button class="btn mini" id="btnPiiX" title="Fechar a prévia fixa">✕</button>
+    </div>
+  </section>
+
   <aside class="cartao cartao-lista">
     <div class="abas" id="abasLista">
       <button class="aba ativa" data-aba="camadas">📚 Camadas</button>
@@ -349,34 +521,8 @@ body.pii .cartao-palco .rodape-dicas{display:none}
       <button class="btn" id="btnAddCam">＋ Nova camada</button>
       <div class="chips-tipos escondido" id="tiposChips"></div>
       <button class="btn" id="btnModelos">✨ Modelos prontos</button>
-      <button class="btn" id="btnTelas">🗂 Telas prontas</button>
     </div>
   </aside>
-
-  <section class="cartao cartao-palco">
-    <div class="palco-barra">
-      <div class="aviso-trava escondido" id="avisoTrava">
-        <span>🔓 Edição ativa — arraste para ajustar. Trava automática após 90 s sem uso.</span>
-        <button class="btn mini" id="btnTravarAgora">Travar agora</button>
-      </div>
-      <span class="pii-tag" id="piiTag">📺 Prévia</span>
-      <div class="palco-ferramentas">
-        <button class="btn mini" id="btnGrade">▦ Grade</button>
-        <span class="zoom" id="zoomInfo"></span>
-      </div>
-      <div class="pii-acoes escondido" id="piiAcoes">
-        <button class="btn mini" id="btnPiiExp" title="Expandir a prévia (voltar ao palco)">⛶</button>
-        <button class="btn mini" id="btnPiiX" title="Fechar a mini-prévia">✕</button>
-      </div>
-    </div>
-    <div class="palco-area" id="palcoArea">
-      <div class="palco" id="palco">
-        <div class="palco-inner" id="palcoInner"></div>
-        <div class="palco-velo" id="veloTrava"><b>🔒</b><span class="velo-longo">Camadas protegidas — destrave no cadeado para editar</span><span class="velo-curto">Protegido</span></div>
-      </div>
-    </div>
-    <div class="rodape-dicas">Setas movem · Shift + setas 5× · Ctrl + [ ] muda a ordem · Del apaga · Ctrl + D duplica · Esc trava</div>
-  </section>
 
   <aside class="cartao cartao-props">
     <div class="cartao-titulo" id="propsTitulo">Propriedades</div>
@@ -393,6 +539,7 @@ body.pii .cartao-palco .rodape-dicas{display:none}
     </button>
     <button class="btn btn-perigo" id="btnSairTV">✕ Sair</button>
   </div>
+  <div class="tv-aviso escondido" id="tvAviso"></div>
 </div>
 
 <div class="modal-fundo escondido" id="modalFundo"><div class="modal" id="modalCaixa"></div></div>
@@ -422,6 +569,14 @@ let timerAutoTrava=null, limpezas=[];
 
 function limparLimpezas(){ limpezas.forEach(f=>{try{f();}catch(e){}}); limpezas=[]; }
 
+/* timers presos a um elemento (efeito "máquina de escrever"): precisam
+   ser parados quando o elemento sai da tela, senão ficam rodando soltos */
+function pararAnim(el){
+  if(!el||!el._npTimers) return;
+  el._npTimers.forEach(t=>clearInterval(t));
+  el._npTimers=null;
+}
+
 function demoCamadas(){
   const L=(nome,tipo,x,y,w,h,conteudo={},o={})=>({id:uid(),nome,tipo,x,y,w,h,
     visivel:o.visivel!==false, travada:false, rot:0, opac:o.opac??100,
@@ -445,17 +600,24 @@ function carregar(){
   return migrarDados({v:1, orientacao:'horizontal', fundo:'#05070f', camadas:demoCamadas()});
 }
 
-/* dados salvos antes dos recursos novos ganham os campos novos
-   (efeito de animação do letreiro; lista de vídeos da camada) */
+/* dados salvos antes dos recursos novos ganham os campos novos */
 function migrarDados(j){
+  if(!j||typeof j!=='object') return j;
+  if(!GIROS.includes(j.giro)) j.giro='horario';
   (j.camadas||[]).forEach(c=>{
-    if(c.tipo==='letreiro' && c.conteudo && !c.conteudo.efeito) c.conteudo.efeito='nenhuma';
-    if(c.tipo==='video' && c.conteudo && c.conteudo.url && !Array.isArray(c.conteudo.videos)) c.conteudo.videos=[c.conteudo.url];
+    if(!c.conteudo||typeof c.conteudo!=='object') c.conteudo={};
+    const k=c.conteudo;
+    if(c.tipo==='letreiro'&&!k.efeito) k.efeito='nenhuma';
+    if(c.tipo==='letreiro'&&!k.estilo) k.estilo='classico';
+    if(c.tipo==='video' && k.url && !Array.isArray(k.videos)) k.videos=[k.url];
+    if(c.tipo==='texto'&&!k.anim) k.anim='nenhuma';
+    if(c.tipo==='relogio'&&!k.modelo) k.modelo='digital';
+    if(c.tipo==='clima'&&!k.modelo) k.modelo='hoje';
   });
   return j;
 }
 
-/* ---------- favoritas e telas (presets) — armazenamento local ---------- */
+/* ---------- favoritas e cenas (telas prontas) — armazenamento local ---------- */
 const LS_FAV='neonplay_favoritas';
 const LS_TEL='neonplay_telas';
 const LS_TEL_ATIVA='neonplay_tela_ativa';
@@ -479,9 +641,46 @@ function telasGravar(m){
 function telaAtivaLocal(){ try{ return localStorage.getItem(LS_TEL_ATIVA)||''; }catch(e){ return ''; } }
 function telaAtivaGravar(n){ try{ if(n) localStorage.setItem(LS_TEL_ATIVA,n); else localStorage.removeItem(LS_TEL_ATIVA); }catch(e){} }
 
+/* assinatura só do CONTEÚDO das camadas (ordem, geometria e conteúdo).
+   Serve para perceber se uma mudança remota foi só de formato, fundo ou
+   giro — aí não precisa derrubar os vídeos que estão rodando. */
+const chaveCamadas=lista=>JSON.stringify((lista||[]).map(c=>[String(c.id),c.nome||'Camada',c.tipo||'texto',
+  c.visivel!==false,!!c.travada,+c.rot||0,Math.round(c.opac==null?100:c.opac),c.fundo||'transparente',Math.round(c.raio||0),
+  +c.x||0,+c.y||0,+c.w||40,+c.h||20,(c.conteudo&&typeof c.conteudo==='object')?c.conteudo:{}]));
+
+/* ---------- orientação e giro ---------- */
+const GIROS=['horario','antihorario','nenhum'];
+const normOrient=o=>o==='vertical'?'vertical':'horizontal';
+
+/* estado do app a partir de uma cena gravada. O sentido do giro NÃO faz
+   parte da cena: ele é da TV (como ela está pendurada) e é preservado. */
+function cenaEstado(t,giro){
+  return migrarDados({v:1,orientacao:normOrient(t&&t.orientacao),fundo:(t&&t.fundo)||'#05070f',
+    giro:GIROS.includes(giro)?giro:'horario',
+    camadas:JSON.parse(JSON.stringify((t&&t.camadas)||[]))});
+}
+
 /* ---------- dimensões do palco ---------- */
 const stageW=()=>1000;
 const stageH=()=> S.orientacao==='vertical' ? 1778 : 562.5;
+
+/* Como um palco de W×H preenche uma tela de sw×sh. Quando o formato do
+   conteúdo é o oposto da tela, o palco INTEIRO gira 90° (tudo: camadas,
+   letreiros, vídeos — não só a imagem). É o que faz uma TV pendurada de
+   lado mostrar uma cena vertical, ou um celular em pé mostrar a TV 16:9.
+   giro: 'horario' | 'antihorario' | 'nenhum' (só se aplica a cena vertical
+   em tela deitada). vire = mostrar o aviso "vire o celular". */
+function encaixeTela(W,H,sw,sh,giro){
+  const telaEmPe=sh>sw, conteudoEmPe=H>W;
+  let rot=0, vire=false;
+  if(conteudoEmPe){
+    if(!telaEmPe) rot=giro==='antihorario'?-90:(giro==='nenhum'?0:90);
+  } else if(telaEmPe){
+    rot=90; vire=true;
+  }
+  if(rot===0) return {rot:0, s:Math.max(0.05,Math.min(sw/W, sh/H)), vire:false};
+  return {rot, s:Math.max(0.05,Math.min(sw/H, sh/W)), vire};
+}
 
 /* ---------- estilos da camada ---------- */
 function aplicarEstilo(el,cam){
@@ -593,25 +792,84 @@ function montarSequenciaVideos(el,urls,c){
   prepararProximo();
 }
 
+/* ---------- letras animadas (Texto e Letreiro) ---------- */
+const EFEITOS_LETRA=new Set(['onda','pulos','gira','elastico']);
+function classeEfeito(e){ return (e&&e!=='nenhuma')?'lt-efeito-'+e:''; }
+
+/* HTML do texto com uma <span> por letra quando o efeito é letra a letra.
+   Palavras inteiras ficam juntas na quebra de linha (as letras de uma
+   palavra nunca se separam) e as quebras de linha são mantidas. */
+function letrasHtml(txt,efeito){
+  const t=String(txt??'');
+  if(!EFEITOS_LETRA.has(efeito)&&efeito!=='digitar') return esc(t);
+  const n=Array.from(t).length||1;
+  const passo=Math.min(70,Math.round(1400/n));
+  let i=0, html='';
+  t.split(/(\n| )/).forEach(parte=>{
+    if(parte==='\n'){ html+='<br>'; return; }
+    if(parte===' '){ html+=' '; return; }
+    for(const ch of parte){
+      html+=`<span class="lt-letra" style="animation-delay:${i*passo}ms">${esc(ch)}</span>`;
+      i++;
+    }
+  });
+  return html;
+}
+
+/* efeito "máquina de escrever": acende as letras uma a uma, espera e recomeça */
+function animarDigitar(el){
+  const letras=Array.from(el.querySelectorAll('.lt-letra'));
+  if(!letras.length) return;
+  const passo=Math.max(70,Math.min(260,Math.round(5000/letras.length)));
+  const pausa=Math.round(2200/passo);
+  let n=0;
+  const tm=setInterval(()=>{
+    n++;
+    if(n>letras.length+pausa){ n=0; letras.forEach(l=>l.classList.remove('dt-on')); }
+    else if(n<=letras.length) letras[n-1].classList.add('dt-on');
+  },passo);
+  (el._npTimers=el._npTimers||[]).push(tm);
+}
+
 function montarConteudo(cam,el,kiosk){
   const c=cam.conteudo||{};
   switch(cam.tipo){
     case 'texto':{
-      el.innerHTML=`<div class="tv-texto" style="justify-content:${c.al==='esquerda'?'flex-start':c.al==='direita'?'flex-end':'center'};text-align:${c.al||'center'};color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-weight:${c.peso||800};font-size:${c.tamanho||60}px;${c.sombra===false?'':'text-shadow:0 4px 26px rgba(0,0,0,.5);'}">${esc(c.texto)||'Texto'}</div>`;
+      const anim=c.anim||'nenhuma';
+      const al=c.al||'centro';
+      el.innerHTML=`<div class="tv-texto" style="justify-content:${al==='esquerda'?'flex-start':al==='direita'?'flex-end':'center'};text-align:${al};color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-weight:${c.peso||800};font-size:${c.tamanho||60}px;${c.sombra===false?'':'text-shadow:0 4px 26px rgba(0,0,0,.5);'}"><span class="txt-corpo ${classeEfeito(anim)}">${letrasHtml(c.texto||'Texto',anim)}</span></div>`;
+      if(anim==='digitar') animarDigitar(el);
       break;}
     case 'letreiro':{
-      const nomeAnim=c.direcao==='direita'?'ltDir':'ltEsq';
+      const vertical=c.direcao==='sobe'||c.direcao==='desce';
       const vel=Math.max(4,parseFloat(c.velocidade)||16);
-      const efeito={'neon':'lt-efeito-neon','piscar':'lt-efeito-piscar','brilho':'lt-efeito-brilho','cores':'lt-efeito-cores'}[c.efeito]||'';
+      const ef=classeEfeito(c.efeito);
       const tipografia=`font-family:'${esc(c.fonte||'Anton')}',sans-serif;font-size:${c.tamanho||32}px`;
-      const txt=esc(c.texto)||'Letreiro';
-      const item=efeito==='lt-efeito-brilho'
-        ? `<span class="lt-item ${efeito}" style="${tipografia};--ltc:${esc(c.cor||'#FFC98A')}">${txt}</span>`
-        : `<span class="lt-item ${efeito}" style="color:${esc(c.cor||'#FFC98A')};${tipografia}">${txt}</span>`;
+      const dentro=letrasHtml(String(c.texto??'')||'Letreiro',c.efeito);
+      const item=ef==='lt-efeito-brilho'
+        ? `<span class="lt-item ${ef}" style="${tipografia};--ltc:${esc(c.cor||'#FFC98A')}">${dentro}</span>`
+        : `<span class="lt-item ${ef}" style="color:${esc(c.cor||'#FFC98A')};${tipografia}">${dentro}</span>`;
+      let nomeAnim, capa='';
+      if(vertical){
+        /* letreiro em pé (lateral da tela): a faixa inteira gira 90°.
+           leitura 'baixo' (padrão) = lê de baixo para cima, rot -90;
+           leitura 'cima' = lê de cima para baixo, rot +90. Depois escolhe
+           a animação que anda para CIMA ('sobe') ou para BAIXO ('desce'). */
+        const rot=c.leitura==='cima'?90:-90;
+        const sobe=c.direcao==='sobe';
+        nomeAnim=rot===90?(sobe?'ltEsq':'ltDir'):(sobe?'ltDir':'ltEsq');
+        const Wpx=Math.max(40,Math.round(cam.w*stageW()/100));
+        const Hpx=Math.max(40,Math.round(cam.h*stageH()/100));
+        capa=`position:absolute;left:50%;top:50%;width:${Hpx}px;height:${Wpx}px;transform:translate(-50%,-50%) rotate(${rot}deg);`;
+      } else nomeAnim=c.direcao==='direita'?'ltDir':'ltEsq';
       /* texto curto: 4 cópias emendam o vão entre uma passagem e outra;
          o @keyframes anda -50% e o loop fica contínuo (nada de travar) */
-      const copias=(c.texto||'').length<=24?4:2;
-      el.innerHTML=`<div class="tv-letreiro"><div class="lt-faixa" style="animation:${nomeAnim} ${vel}s linear infinite;animation-play-state:running">${item.repeat(copias)}</div></div>`;
+      const copias=String(c.texto||'').length<=24?4:2;
+      /* selo fixo (ex.: "🚌 PARTIDAS") ao lado do texto que rola */
+      const rotulo=(!vertical&&c.rotulo)
+        ? `<span class="lt-rotulo" style="background:${esc(c.rotuloFundo||'#111111')};color:${esc(c.rotuloCor||c.cor||'#FFC98A')};font-family:'${esc(c.fonte||'Anton')}',sans-serif;font-size:${Math.round((c.tamanho||32)*0.56)}px">${esc(c.rotulo)}</span>`
+        : '';
+      el.innerHTML=`<div class="tv-letreiro ${c.estilo==='led'?'led-pontos':''}" style="${capa}">${rotulo}<div class="lt-rolagem"><div class="lt-faixa" style="animation:${nomeAnim} ${vel}s linear infinite;animation-play-state:running">${item.repeat(copias)}</div></div></div>`;
       /* fundo da faixa: a escolha do usuário no letreiro manda.
          "transparente" (faixa transparente) deixa ver o que está atrás */
       if(c.fundo==='transparente'){
@@ -662,7 +920,8 @@ function montarConteudo(cam,el,kiosk){
       montarSequenciaVideos(el,urls,c);
       break;}
     case 'relogio':{
-      el.innerHTML=`<div class="tv-relogio"><span class="rel-hora" data-f24="${c.formato24===false?'0':'1'}" style="color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-size:${c.tamanho||64}px"></span>${c.data!==false?`<span class="rel-data" style="color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-size:${Math.max(14,Math.round((c.tamanho||64)*0.24))}px"></span>`:''}</div>`;
+      el.innerHTML=htmlRelogio(c);
+      tickRelogios();
       break;}
     case 'clima':{
       el.innerHTML=`<div class="tv-clima" style="color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-size:${c.tamanho||30}px">${faseVazia('🌤️ Carregando clima…')}</div>`;
@@ -701,8 +960,9 @@ const CLIMA_MAP={0:['☀️','Céu limpo'],1:['🌤️','Sol predominante'],2:['
   45:['🌫️','Nevoeiro'],48:['🌫️','Nevoeiro'],51:['🌦️','Garoa fraca'],53:['🌦️','Garoa'],55:['🌦️','Garoa forte'],
   61:['🌧️','Chuva fraca'],63:['🌧️','Chuva'],65:['🌧️','Chuva forte'],66:['🌧️','Chuva congelante'],67:['🌧️','Chuva congelante'],
   71:['🌨️','Neve fraca'],73:['🌨️','Neve'],75:['❄️','Neve forte'],77:['🌨️','Granizo'],
-  80:['🌦️','Pancadas leves'],81:['🌧️','Pancadas'],82:['⛈️','Pancadas fortes'],85:['🌨️','Neve'],86:['❄️','Neve forte'],
+  301:['🌦️','Pancadas leves'],81:['🌧️','Pancadas'],82:['⛈️','Pancadas fortes'],85:['🌨️','Neve'],86:['❄️','Neve forte'],
   95:['⛈️','Tempestade'],96:['⛈️','Tempestade'],99:['⛈️','Tempestade']};
+const CLIMA_MODELOS=['hoje','grande','dias','barra'];
 const cacheClima=new Map();
 
 async function obterClima(lat,lon,dias){
@@ -721,34 +981,59 @@ function fmtDia(iso){
   try{ return new Intl.DateTimeFormat('pt-BR',{weekday:'short'}).format(new Date(iso+'T12:00:00')).replace('.',''); }
   catch(e){ return ''; }
 }
+const graus=v=>Number.isFinite(v)?Math.round(v)+'°':'—';
 
 async function pincarClima(cam,el){
   const c=cam.conteudo||{};
   const cor=esc(c.cor||'#FFFFFF');
   const tamanho=c.tamanho||30;
-  const compacto=cam.h<20;
-  const nDias=compacto?0:Math.min(c.dias??3, cam.h<30?3:5);
+  const modelo=CLIMA_MODELOS.includes(c.modelo)?c.modelo:'hoje';
+  const pedido=Math.max(0,Math.round(Number(c.dias??3)||0));
+  /* quantos dias cabem sem transbordar depende do modelo e da altura da camada */
+  let nDias;
+  if(modelo==='barra') nDias=Math.min(pedido,4);
+  else if(modelo==='dias') nDias=clamp(pedido||3,1,7);
+  else nDias=cam.h<20?0:Math.min(pedido, cam.h<30?3:5);
   let dados;
-  try{ dados=await obterClima(c.lat,c.lon,c.dias??3); }
+  try{ dados=await obterClima(c.lat,c.lon,Math.max(1,nDias)); }
   catch(e){
     el.innerHTML=`<div class="tv-clima" style="color:${cor};font-size:${tamanho}px">${faseVazia('📡 Clima indisponível agora')}</div>`;
     return;
   }
   const cur=dados.current||{};
   const em=CLIMA_MAP[cur.weather_code]||['🌡️','—'];
-  let html=`<div class="cl-atual">
-    <span class="cl-emoji">${em[0]}</span>
-    <div class="cl-info">
-      <span class="cl-temp" style="font-size:1.5em">${Math.round(cur.temperature_2m)}°C ${em[1]}</span>
-      ${c.sensacao!==false&&cur.apparent_temperature!=null?`<span class="cl-sens">Sensação ${Math.round(cur.apparent_temperature)}°C</span>`:''}
-      ${c.cidade?`<span class="cl-cid">📍 ${esc(c.cidade)}</span>`:''}
-    </div></div>`;
+  const temp=graus(cur.temperature_2m);
+  const sens=(c.sensacao!==false&&cur.apparent_temperature!=null)?`Sensação ${graus(cur.apparent_temperature)}`:'';
+  const cid=c.cidade?`📍 ${esc(c.cidade)}`:'';
   const daily=dados.daily||{};
-  if(nDias>0&&daily.time&&daily.time.length){
-    html+='<div class="cl-dias">'+daily.time.slice(0,nDias).map((d,i)=>{
-      const em2=CLIMA_MAP[daily.weather_code[i]]||['🌡️',''];
-      return `<div class="cl-dia"><span>${fmtDia(d)}</span><em>${em2[0]}</em><span>${Math.round(daily.temperature_2m_max[i])}° ${Math.round(daily.temperature_2m_min[i])}°</span></div>`;
-    }).join('')+'</div>';
+  const temMax=daily.temperature_2m_max||[], temMin=daily.temperature_2m_min||[];
+  const dias=(daily.time||[]).slice(0,nDias);
+  const cards=dias.map((d,i)=>{
+    const e2=CLIMA_MAP[daily.weather_code[i]]||['🌡️',''];
+    return `<div class="cl-dia${i===0&&modelo==='dias'?' hoje':''}"><span>${i===0&&modelo==='dias'?'Hoje':fmtDia(d)}</span><em>${e2[0]}</em><span>${graus(temMax[i])} ${graus(temMin[i])}</span></div>`;
+  }).join('');
+  let html='';
+  if(modelo==='grande'){
+    html=`<div class="cl-gigante"><span class="cl-emoji">${em[0]}</span><span class="cl-num">${temp}</span></div>`+
+      `<div class="cl-desc">${em[1]}${sens?' · '+sens:''}${cid?' · '+cid:''}</div>`+
+      (cards?`<div class="cl-dias">${cards}</div>`:'');
+  } else if(modelo==='dias'){
+    html=`<div class="cl-desc" style="font-size:1.15em">${em[0]} ${temp} ${em[1]}</div><div class="cl-dias">${cards}</div>`;
+  } else if(modelo==='barra'){
+    const itens=[`<span>${em[0]} <b>${temp}</b> ${em[1]}</span>`].concat(dias.map((d,i)=>{
+      const e2=CLIMA_MAP[daily.weather_code[i]]||['🌡️',''];
+      return `<span>${fmtDia(d)} ${e2[0]} <b>${graus(temMax[i])}</b>/${graus(temMin[i])}</span>`;
+    }));
+    html=`<div class="cl-barra">${itens.join('<span class="cl-sep">·</span>')}</div>`;
+  } else {
+    html=`<div class="cl-atual">
+      <span class="cl-emoji">${em[0]}</span>
+      <div class="cl-info">
+        <span class="cl-temp" style="font-size:1.5em">${temp} ${em[1]}</span>
+        ${sens?`<span class="cl-sens">${sens}</span>`:''}
+        ${cid?`<span class="cl-cid">${cid}</span>`:''}
+      </div></div>`+
+      (cards?`<div class="cl-dias">${cards}</div>`:'');
   }
   el.innerHTML=`<div class="tv-clima" style="color:${cor};font-size:${tamanho}px">${html}</div>`;
 }
@@ -777,15 +1062,81 @@ function youtubeId(url){
   return m?m[1]:'';
 }
 
-/* ---------- relógio ---------- */
+/* ---------- relógio (vários modelos) ---------- */
+function htmlRelogio(c){
+  const cor=esc(c.cor||'#FFFFFF');
+  const base=`color:${cor};font-family:'${esc(c.fonte||'Inter')}',sans-serif`;
+  const tam=Number(c.tamanho)||64;
+  const seg=c.segundos===true;
+  const f24=c.formato24===false?'0':'1';
+  const m=['digital','flip','analogico','neon','compacto'].includes(c.modelo)?c.modelo:'digital';
+  const dataHtml=c.data!==false
+    ? `<span class="rel-data ${m==='compacto'?'rel-data-c':''}" style="${base};font-size:${Math.max(14,Math.round(tam*0.24))}px"></span>`
+    : '';
+  const hora=(px,extra)=>`<span class="rel-hora" data-f24="${f24}" data-s="${seg?'1':'0'}" style="${base};font-size:${Math.round(px)}px;${extra||''}"></span>`;
+  if(m==='analogico'){
+    let marcas='';
+    for(let i=0;i<12;i++){
+      const grosso=i%3===0;
+      marcas+=`<line x1="60" y1="${grosso?7:9}" x2="60" y2="${grosso?15:13}" transform="rotate(${i*30} 60 60)"/>`;
+    }
+    return `<div class="tv-relogio rel-analogico">
+      <svg class="rel-svg" viewBox="0 0 120 120" style="color:${cor};height:${Math.round(tam*1.9)}px" aria-hidden="true">
+        <circle cx="60" cy="60" r="57" fill="rgba(0,0,0,.32)" stroke="currentColor" stroke-width="3"/>
+        <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round">${marcas}</g>
+        <line class="rel-ph" x1="60" y1="62" x2="60" y2="32" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/>
+        <line class="rel-pm" x1="60" y1="64" x2="60" y2="15" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+        <line class="rel-ps" x1="60" y1="70" x2="60" y2="11" stroke="#ff5470" stroke-width="1.3"/>
+        <circle cx="60" cy="60" r="2.8" fill="currentColor"/>
+      </svg>
+      <div class="rel-lado">${c.digital===false?'':hora(tam*0.62)}${dataHtml}</div></div>`;
+  }
+  if(m==='flip'){
+    const fd=k=>`<span class="rel-fd" data-fd="${k}">8</span>`;
+    return `<div class="tv-relogio">
+      <div class="rel-flip" style="${base};font-size:${tam}px">${fd('h1')}${fd('h2')}<span class="rel-sep">:</span>${fd('m1')}${fd('m2')}${seg?`<span class="rel-sep">:</span>${fd('s1')}${fd('s2')}`:''}</div>
+      ${dataHtml}</div>`;
+  }
+  if(m==='compacto'){
+    return `<div class="tv-relogio rel-compacto" style="${base}">${hora(tam*0.72)}${dataHtml}</div>`;
+  }
+  if(m==='neon'){
+    return `<div class="tv-relogio"><div class="rel-moldura" style="color:${cor}">${hora(tam)}</div>${dataHtml}</div>`;
+  }
+  return `<div class="tv-relogio">${hora(tam)}${dataHtml}</div>`;
+}
+
 function tickRelogios(){
   const d=new Date();
+  const h=d.getHours(), m=d.getMinutes(), s=d.getSeconds();
   $$('.rel-hora').forEach(el=>{
-    el.textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',hour12:el.dataset.f24!=='1'});
+    const comSeg=el.dataset.s==='1';
+    el.textContent=d.toLocaleTimeString('pt-BR',comSeg
+      ?{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:el.dataset.f24!=='1'}
+      :{hour:'2-digit',minute:'2-digit',hour12:el.dataset.f24!=='1'});
   });
   $$('.rel-data').forEach(el=>{
-    el.textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+    el.textContent=el.classList.contains('rel-data-c')
+      ? d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'})
+      : d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
   });
+  /* painel estilo aeroporto: cada dígito é uma "pastilha" (data-fd) */
+  const fd=$$('.rel-fd');
+  if(fd.length){
+    const hh=String(h).padStart(2,'0'), mm=String(m).padStart(2,'0'), ss=String(s).padStart(2,'0');
+    const vals={h1:hh[0],h2:hh[1],m1:mm[0],m2:mm[1],s1:ss[0],s2:ss[1]};
+    fd.forEach(el=>{ const v=vals[el.dataset.fd]||''; if(el.textContent!==v) el.textContent=v; });
+  }
+  const relogios=$$('.rel-svg');
+  if(relogios.length){
+    const dh=(h%12)*30+m*0.5+s/120, dm=m*6+s*0.1, ds=s*6;
+    relogios.forEach(svg=>{
+      const ph=svg.querySelector('.rel-ph'), pm=svg.querySelector('.rel-pm'), ps=svg.querySelector('.rel-ps');
+      if(ph) ph.setAttribute('transform',`rotate(${dh} 60 60)`);
+      if(pm) pm.setAttribute('transform',`rotate(${dm} 60 60)`);
+      if(ps) ps.setAttribute('transform',`rotate(${ds} 60 60)`);
+    });
+  }
 }
 
 /* ---------- toast ---------- */
@@ -818,6 +1169,9 @@ let supaCred={url:'',key:''};
 let supaCli=null;
 let nuvemOk=false, nuvemEstado='local', tmNuvem=null, nuvemEnviando=false, nuvemPendente=false;
 let idsEnviadas=[], ultimaChaveRemota=null, tmPollNuvem=null;
+let ultimoRemoto=null;          /* último estado lido da nuvem (a TV usa para "voltar ao editor") */
+let giroAvisado=false;          /* aviso único quando o projeto ainda não tem a coluna "giro" */
+let nuvemSemPendencias=true;    /* o último envio deste painel deu certo? */
 
 function modoPainel(){ return window.NP_MODO!=='indoor'; }
 
@@ -903,6 +1257,8 @@ function traduzErroSupa(erro){
     return erroNuvem('O Supabase recusou essa chave ('+(codigo||'401')+'). Use a chave "sb_publishable_…" (Settings → API keys) — ou a anon public — e confira se copiou inteira, sem espaços.');
   if(/permission denied|row-level security|42501/i.test(tudo))
     return erroNuvem('O Supabase bloqueou a operação pelas regras (RLS) — rode o supabase-neonplay.sql completo para criar as políticas.');
+  if(/PGRST204|Could not find the column/i.test(tudo))
+    return erroNuvem('Falta uma coluna nova no banco deste projeto — rode o supabase-neonplay.sql de novo no SQL Editor (pode rodar por cima: nada do que já existe é apagado).');
   return erroNuvem('O Supabase respondeu: '+(codigo?codigo+' — ':'')+msg);
 }
 
@@ -938,9 +1294,29 @@ async function nuvemCarregar(){
   return {cfg:cfgR.data||null, camadas:camR.data||[]};
 }
 
+/* atualiza só a configuração (formato, giro, cena no ar) sem reenviar as
+   camadas — usado pela TV e pelo botão "Na TV" do painel. Bate
+   atualizado_em para os outros dispositivos perceberem a mudança. */
+async function nuvemAtualizarConfig(parcial,semBater){
+  if(!supaCli) await criarClienteSupa();
+  const corpo=Object.assign({},semBater?{}:{atualizado_em:new Date().toISOString()},parcial);
+  const r=await supaCli.from('neon_config').update(corpo).eq('id',1);
+  if(r.error) throw traduzErroSupa(r.error);
+}
+
 async function nuvemSalvar(){
   const iso=new Date().toISOString();
-  const r1=await supaCli.from('neon_config').upsert({id:1,orientacao:S.orientacao,fundo:S.fundo,atualizado_em:iso});
+  /* O sentido do giro vai junto; se o projeto ainda não tem a coluna "giro"
+     (SQL antigo), tenta de novo sem ela — o resto da sincronização continua
+     funcionando e o painel avisa para rodar o SQL de novo. */
+  let r1=await supaCli.from('neon_config').upsert({id:1,orientacao:S.orientacao,fundo:S.fundo,giro:S.giro||'horario',atualizado_em:iso});
+  if(r1.error&&/PGRST204|column/i.test(String(r1.error.code||'')+' '+String(r1.error.message||''))){
+    r1=await supaCli.from('neon_config').upsert({id:1,orientacao:S.orientacao,fundo:S.fundo,atualizado_em:iso});
+    if(!r1.error&&!giroAvisado){
+      giroAvisado=true;
+      if(modoPainel()) aviso('ℹ️ Para sincronizar o sentido do giro nas TVs, rode o supabase-neonplay.sql de novo no SQL Editor (pode rodar por cima, nada é apagado).',undefined,undefined,9000);
+    }
+  }
   if(r1.error) throw traduzErroSupa(r1.error);
   const linhas=S.camadas.map((c,i)=>({
     id:c.id, nome:c.nome||'Camada', tipo:c.tipo||'texto',
@@ -966,15 +1342,16 @@ function sincNuvem(){
   clearTimeout(tmNuvem);
   tmNuvem=setTimeout(async()=>{
     if(nuvemEnviando){ nuvemPendente=true; return; }
-    nuvemEnviando=true;
-    atualizarPillNuvem('enviando');
-    try{
-      await nuvemSalvar();
-      ultimaChaveRemota=null;   /* força re-sincronia da assinatura no próximo ciclo */
-      atualizarPillNuvem('ok');
-    }
-    catch(e){ atualizarPillNuvem('erro'); aviso('⚠️ '+msgErroNuvem(e)+' A alteração continua salva neste dispositivo.'); }
-    nuvemEnviando=false;
+  nuvemSemPendencias=false;
+  nuvemEnviando=true;
+  atualizarPillNuvem('enviando');
+  try{
+    await nuvemSalvar();
+    nuvemSemPendencias=true;
+    atualizarPillNuvem('ok');
+  }
+  catch(e){ atualizarPillNuvem('erro'); aviso('⚠️ '+msgErroNuvem(e)+' A alteração continua salva neste dispositivo.'); }
+  nuvemEnviando=false;
     if(nuvemPendente){ nuvemPendente=false; sincNuvem(); }
   },600);
 }
@@ -999,18 +1376,60 @@ function chaveEstadoNuvem(cfg,camadas){
   return JSON.stringify({c:(cfg||{}).atualizado_em||'', m:(camadas||[]).map(c=>String(c.id)+':'+String(c.atualizado_em||''))});
 }
 
-/* aplica os dados remotos no app atual (gancho definido em cada app) */
-function aplicarRemoto(remoto){
-  S={v:1,
-    orientacao:remoto.cfg&&remoto.cfg.orientacao==='vertical'?'vertical':'horizontal',
-    fundo:remoto.cfg&&remoto.cfg.fundo?remoto.cfg.fundo:'#05070f',
-    camadas:remoto.camadas.map(linhaParaCamada)};
-  if(typeof migrarDados==='function') migrarDados(S);   /* dados antigos ganham campos novos */
-  ultimaChaveRemota=chaveEstadoNuvem(remoto.cfg,remoto.camadas);
-  aplicarEstadoRemoto();
+/* estado do app a partir do que veio da nuvem */
+function estadoDeRemoto(remoto){
+  const cfg=(remoto&&remoto.cfg)||{};
+  return migrarDados({v:1,
+    orientacao:cfg.orientacao==='vertical'?'vertical':'horizontal',
+    fundo:cfg.fundo?cfg.fundo:'#05070f',
+    giro:GIROS.includes(cfg.giro)?cfg.giro:'horario',
+    camadas:(remoto.camadas||[]).map(linhaParaCamada)});
 }
 
-/* POLL do indoor: acompanha o painel a cada 6 s (e as telas prontas) */
+/* aplica os dados remotos no app atual (gancho definido em cada app).
+   leve = as camadas são as mesmas (mudou só formato, fundo ou giro): o app
+   reaproveita o que já está na tela em vez de re-renderizar tudo. */
+function aplicarRemoto(remoto){
+  const novo=estadoDeRemoto(remoto);
+  const leve=!!S&&S.orientacao===novo.orientacao&&chaveCamadas(S.camadas)===chaveCamadas(novo.camadas);
+  S=novo;
+  ultimaChaveRemota=chaveEstadoNuvem(remoto.cfg,remoto.camadas);
+  ultimoRemoto=remoto;
+  aplicarEstadoRemoto(leve);
+}
+
+/* PAINEL: quando a aba volta a ter foco, confere se outro dispositivo
+   (uma TV ou outro painel) mudou a programação. Só puxa se este painel não
+   tem nada próprio esperando envio — para nunca perder edição local. */
+async function reSincronizarAoVoltar(){
+  if(!nuvemOk||!modoPainel()||!supaCli||!nuvemSemPendencias) return;
+  if(tmNuvem||nuvemEnviando||nuvemPendente) return;
+  try{
+    const r=await nuvemCarregar();
+    if(tmNuvem||nuvemEnviando||nuvemPendente) return;      /* mudou algo aqui no meio do caminho */
+    const novo=estadoDeRemoto(r);
+    const emDia=S
+      &&chaveCamadas(S.camadas)===chaveCamadas(novo.camadas)
+      &&S.orientacao===novo.orientacao
+      &&String(S.giro||'horario')===String(novo.giro||'horario')
+      &&(S.fundo||'#05070f')===(novo.fundo||'#05070f');
+    if(emDia){
+      /* conteúdo igual, mas a cena marcada "no ar" pode ter mudado */
+      if(cenaRemota(r)!==String(telaAtivaNuvem||'')){
+        telaAtivaNuvem=cenaRemota(r);
+        if(typeof aoCenaNoArMudou==='function') aoCenaNoArMudou();
+      }
+      return;
+    }
+    aplicarRemoto(r);
+    telaAtivaNuvem=cenaRemota(r);
+    if(typeof aoCenaNoArMudou==='function') aoCenaNoArMudou();
+    aviso('☁️ Programação atualizada — outra tela (painel ou TV) fez uma alteração.');
+  }catch(e){ /* rede instável: mantém o que está na tela */ }
+}
+const cenaRemota=r=>(r&&r.cfg)?String(r.cfg.tela_ativa||''):'';
+
+/* POLL do indoor: acompanha o painel a cada 6 s (e as cenas prontas) */
 let telaAtivaNuvem=null;
 function iniciarPollNuvem(){
   if(tmPollNuvem) return;
@@ -1018,14 +1437,18 @@ function iniciarPollNuvem(){
     if(!nuvemOk) return;
     try{
       const r=await nuvemCarregar();
+      /* primeiro mescla as cenas, depois o estado principal: assim a TV
+         já tem os dados novos da cena que está no ar */
+      const nomes=mesclarTelas(await nuvemTelasCarregar());
       const chave=chaveEstadoNuvem(r.cfg,r.camadas);
       if(chave!==ultimaChaveRemota){ aplicarRemoto(r); }
-      /* telas prontas + tela ativa: troca com 1 clique na TV */
-      const nomes=mesclarTelas(await nuvemTelasCarregar());
+      else ultimoRemoto=r;
       if(typeof aoTelasRemotas==='function') aoTelasRemotas(nomes);
-      if(r.cfg&&r.cfg.tela_ativa&&r.cfg.tela_ativa!==telaAtivaNuvem){
-        telaAtivaNuvem=r.cfg.tela_ativa;
-        if(typeof aoTrocarTelaAtiva==='function') aoTrocarTelaAtiva(r.cfg.tela_ativa);
+      /* cena no ar: '' = a TV acompanha o editor ao vivo */
+      const ativa=r.cfg?String(r.cfg.tela_ativa||''):'';
+      if(ativa!==String(telaAtivaNuvem||'')){
+        telaAtivaNuvem=ativa;
+        if(typeof aoTrocarTelaAtiva==='function') aoTrocarTelaAtiva(ativa);
       }
     }catch(e){ /* rede caiu: mantém o que está na tela e tenta de novo */ }
   },6000);
@@ -1043,8 +1466,15 @@ async function conectarNuvem(origem){
   atualizarPillNuvem('verificando');
   try{
     await testarConexao();
-    const remoto=await nuvemCarregar();
+    const [remoto,favs,tels]=await Promise.all([
+      nuvemCarregar(),
+      nuvemFavoritasCarregar().catch(()=>[]),
+      nuvemTelasCarregar().catch(()=>[])
+    ]);
     nuvemOk=true;
+    /* cenas e favoritas entram ANTES do estado principal: se uma cena está
+       no ar, a TV já precisa dela em memória para conseguir exibi-la */
+    try{ mesclarFavoritas(favs); mesclarTelas(tels); }catch(e){ /* segue sem elas */ }
     if(remoto.camadas.length>0||(remoto.cfg&&remoto.cfg.atualizado_em)){
       aplicarRemoto(remoto);
     }else if(modoPainel()){
@@ -1052,19 +1482,23 @@ async function conectarNuvem(origem){
     }else{
       /* indoor com projeto vazio: mantém o estado local até o painel salvar */
       ultimaChaveRemota=chaveEstadoNuvem(remoto.cfg,remoto.camadas);
+      ultimoRemoto=remoto;
     }
     idsEnviadas=S.camadas.map(c=>c.id);
+    /* cena marcada "no ar" (vazia = a TV acompanha o editor ao vivo) */
+    telaAtivaNuvem=cenaRemota(remoto);
+    if(!modoPainel()){
+      if(typeof aoTrocarTelaAtiva==='function') aoTrocarTelaAtiva(telaAtivaNuvem);
+      iniciarPollNuvem();
+    }else if(typeof aoCenaNoArMudou==='function') aoCenaNoArMudou();
     atualizarBtnNuvem();
     atualizarPillNuvem('ok');
-    /* favoritas e telas prontas: mescla o que existe na nuvem e sobe as locais */
+    /* favoritas e telas prontas: sobe as locais que ainda não estão lá */
     try{
-      mesclarFavoritas(await nuvemFavoritasCarregar());
       await sincFavoritasAgora();
-      mesclarTelas(await nuvemTelasCarregar());
       await sincTelasAgora();
     }catch(e){ /* segue sem nuvem para favoritas/telas */ }
-    if(!modoPainel()){ iniciarPollNuvem(); }
-    else aviso(origem==='manual'
+    if(modoPainel()) aviso(origem==='manual'
       ?'☁️ Conectado ao Supabase! Agora as alterações sincronizam sozinhas entre painel e TVs.'
       :'☁️ Supabase conectado — painel sincronizado.');
     return {ok:true};
@@ -1088,6 +1522,8 @@ function desconectarNuvem(){
   clearTimeout(tmNuvem);
   if(tmPollNuvem){ clearInterval(tmPollNuvem); tmPollNuvem=null; }
   try{ localStorage.removeItem(LS_NP_SUPA); }catch(e){}
+  /* o que estava na tela veio da nuvem: grava no dispositivo antes de sair */
+  if(modoPainel()&&typeof salvar==='function') salvar();
   atualizarBtnNuvem();
   atualizarPillNuvem('local');
   aviso('Desconectado — este dispositivo volta a usar os dados locais (dados mantidos).');
@@ -1120,6 +1556,16 @@ function lerHashAcesso(){
 
 function iniciarSupabase(){
   atualizarBtnNuvem();
+  if(modoPainel()){
+    /* PAINEL: ao voltar para a aba, confere se outra tela (TV ou outro
+       painel) mudou a programação, o formato ou o sentido do giro */
+    window.addEventListener('focus',()=>reSincronizarAoVoltar());
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden) reSincronizarAoVoltar(); });
+    /* sem nuvem: painel e TV dividem este navegador (localStorage) */
+    window.addEventListener('storage',e=>{
+      if(e.key===LS&&!nuvemOk&&typeof aoEstadoLocalMudou==='function') aoEstadoLocalMudou();
+    });
+  }
   if(lerHashAcesso()) return;
   carregarCredNuvem();
   if(supaCred.url&&supaCred.key){ conectarNuvem('auto'); }
@@ -1260,7 +1706,11 @@ async function supaUploadArquivo(blob){
 
 /* ================= NeonPlay — APP DO PAINEL (editor) ================= */
 
-const FONTE_OPCOES=['Inter','Poppins','Montserrat','Oswald','Archivo Black','Roboto Condensed','Anton','Bebas Neue','Playfair Display','Merriweather','Dancing Script','Pacifico','Lobster'];
+const FONTE_OPCOES=['Inter','Poppins','Montserrat','Oswald','Archivo Black','Roboto Condensed','Anton','Bebas Neue','Playfair Display','Merriweather','Dancing Script','Pacifico','Lobster','Bangers','Luckiest Guy','Bungee','Righteous','Titan One','Permanent Marker','Kaushan Script','Satisfy','Orbitron','Russo One','Fredoka','Monoton','Black Ops One','Barlow Condensed','Exo 2','Press Start 2P'];
+/* animações de letras: valem para o Texto e para o Letreiro; onda, pulos,
+   gira e elástico animam letra a letra. "digitar" é só do Texto. */
+const ANIMS_COMUNS=[['nenhuma','Sem animação'],['neon','✨ Neon pulsante'],['piscar','⚡ Piscando'],['brilho','💫 Brilho deslizante'],['cores','🌈 Cores dançando'],['batida','💗 Batendo'],['glitch','👾 Glitch'],['onda','〰️ Ondinha (letra a letra)'],['pulos','🦘 Pulinhos (letra a letra)'],['gira','🌀 Girando (letra a letra)'],['elastico','🎈 Elástico (letra a letra)']];
+const ANIMS_TEXTO=ANIMS_COMUNS.concat([['digitar','⌨️ Máquina de escrever']]);
 const PALETA=['#FFFFFF','#E9EDF8','#98A0B8','#0A1E3C','#000000','#FF5470','#FF7A45','#FFC98A','#FFD166','#3DDC97','#22D3EE','#6D5EFC','#B8FF5C','#FF69B4'];
 const TIPOS={
   carrossel:{nome:'Carrossel',emoji:'🖼️'},
@@ -1290,17 +1740,58 @@ function salvar(){
     try{ localStorage.setItem(LS, JSON.stringify(S)); }
     catch(e){ aviso('⚠️ Armazenamento do navegador cheio — prefira links de imagem em vez de arquivos grandes.'); }
     statusPill.classList.remove('salvando');
+    atualizarCenaUI();
     sincNuvem();
     atualizarPillNuvem(nuvemOk?'ok':'local');
   },350);
 }
 
-/* gancho do Supabase: dados remotos chegaram */
-function aplicarEstadoRemoto(){
-  selId=null;
-  travar();
+/* ganchos do Supabase */
+function aplicarEstadoRemoto(leve){
+  /* leve = só mudou formato, fundo ou giro (alguém mexeu na TV): não trava */
+  if(!leve){ selId=null; travar(); }
   encaixarPalco();
   renderTudo();
+  atualizarFormatoUI();
+}
+function aoCenaNoArMudou(){ atualizarCenaUI(); }
+function aoEstadoLocalMudou(){
+  /* sem nuvem: a TV (outra aba deste navegador) mudou o formato ou o giro */
+  if(editavel||tvAberta) return;
+  S=carregar();
+  selId=null;
+  encaixarPalco(); renderTudo(); atualizarFormatoUI();
+}
+
+/* ---------- formato da tela e sentido do giro ----------
+   Horizontal | Vertical ficam sempre lado a lado (na barra do palco e em
+   "Ajustes da tela"). O giro é o sentido em que uma cena vertical vira
+   numa TV deitada — é um ajuste da TV, não faz parte das cenas. */
+function definirOrientacao(o){
+  o=normOrient(o);
+  if(!S||S.orientacao===o) return;
+  S.orientacao=o;
+  atualizarFormatoUI();
+  encaixarPalco();
+  renderTudo();
+  if(tvAberta){ renderTV(); encaixarTV(); }
+  salvar();
+}
+function definirGiro(g){
+  if(!S||!GIROS.includes(g)||S.giro===g) return;
+  S.giro=g;
+  atualizarFormatoUI();
+  if(tvAberta) encaixarTV();
+  salvar();
+}
+function atualizarFormatoUI(){
+  if(!S) return;
+  $$('[data-orient]').forEach(b=>b.classList.toggle('ativa',b.dataset.orient===S.orientacao));
+  $$('[data-giro]').forEach(b=>b.classList.toggle('ativa',b.dataset.giro===(S.giro||'horario')));
+  const segG=$('#segGiro');
+  if(segG) segG.classList.toggle('escondido',S.orientacao!=='vertical');
+  aplicarAspecto();
+  atualizarCenaUI();
 }
 
 /* ---------- dimensões do palco ---------- */
@@ -1323,6 +1814,7 @@ let guiasEl=null;
 function renderPalco(){
   limparLimpezas();
   const inn=$('#palcoInner');
+  Array.from(inn.children).forEach(pararAnim);
   inn.innerHTML='';
   inn.style.background=S.fundo||'#05070f';
   S.camadas.forEach((cam,i)=>{
@@ -1685,13 +2177,13 @@ function novaCamada(tipo){
     relogio:{x:60,y:6,w:26,h:20}, qr:{x:8,y:8,w:16,h:30}, site:{x:8,y:8,w:60,h:40}
   };
   const conteudos={
-    texto:{texto:'Sua mensagem aqui',cor:'#FFFFFF',tamanho:56,fonte:'Inter',peso:800,sombra:true},
-    letreiro:{texto:'SEU LETREIRO AQUI ✦',cor:'#FFC98A',fundo:'#0A1E3C',tamanho:32,fonte:'Anton',velocidade:16,direcao:'esquerda'},
+    texto:{texto:'Sua mensagem aqui',cor:'#FFFFFF',tamanho:56,fonte:'Inter',peso:800,sombra:true,anim:'nenhuma'},
+    letreiro:{texto:'SEU LETREIRO AQUI ✦',cor:'#FFC98A',fundo:'#0A1E3C',tamanho:32,fonte:'Anton',velocidade:16,direcao:'esquerda',efeito:'nenhuma',estilo:'classico'},
     carrossel:{imagens:[],intervalo:6,ajuste:'cobrir'},
     imagem:{url:'',ajuste:'cobrir'},
     video:{url:'',videos:[],mudo:true,ajuste:'cobrir'},
-    clima:{cidade:'Belo Horizonte',lat:-19.9167,lon:-43.9345,dias:3,cor:'#FFFFFF',tamanho:30,sensacao:true},
-    relogio:{formato24:true,data:true,cor:'#FFFFFF',tamanho:64,fonte:'Inter'},
+    clima:{cidade:'Belo Horizonte',lat:-19.9167,lon:-43.9345,dias:3,cor:'#FFFFFF',tamanho:30,sensacao:true,modelo:'hoje'},
+    relogio:{formato24:true,data:true,cor:'#FFFFFF',tamanho:64,fonte:'Inter',modelo:'digital'},
     qr:{tipo:'whatsapp',whatsapp:'',mensagem:'',instagram:'',link:'',rotulo:'',cor:'#0A1E3C',fundo:'#FFFFFF'},
     site:{url:''}
   };
@@ -1741,10 +2233,23 @@ function renderProps(){
   const cam=porId(selId);
   if(!cam){
     $('#propsTitulo').textContent='Ajustes da tela';
+    const vertical=S.orientacao==='vertical';
+    const giro=S.giro||'horario';
     corpo.innerHTML=
-      grupo('Tela',
-        campoSel('orientacao','Formato',S.orientacao,[['horizontal','Horizontal 16:9'],['vertical','Vertical 9:16 (totem)']],'data-obj="s" data-rerender="1"')+
-        campoCor('fundo','Cor de fundo',S.fundo||'#05070f').replace('data-p=','data-obj="s" data-p=')
+      grupo('Formato da tela',
+        '<div class="seg seg-bloco" role="group" aria-label="Formato da tela">'+
+          `<button type="button" data-orient="horizontal" class="${vertical?'':'ativa'}">▭ Horizontal</button>`+
+          `<button type="button" data-orient="vertical" class="${vertical?'ativa':''}">▯ Vertical</button></div>`+
+        (vertical
+          ?'<div class="seg seg-bloco mini" role="group" aria-label="Sentido do giro numa TV deitada" style="margin-top:8px">'+
+            `<button type="button" data-giro="horario" class="${giro==='horario'?'ativa':''}">↻ Horário</button>`+
+            `<button type="button" data-giro="antihorario" class="${giro==='antihorario'?'ativa':''}">↺ Anti-horário</button>`+
+            `<button type="button" data-giro="nenhum" class="${giro==='nenhum'?'ativa':''}">⊘ Não gira</button></div>`+
+            '<div class="nota">Vertical (9:16) é para totem ou TV pendurada em pé. Numa TV deitada a <b>cena inteira</b> gira 90° para preencher a tela no sentido escolhido acima (ou no botão <b>↻ Giro</b> do controle da TV).<br><b>↻ Horário:</b> TV de lado cujo topo (LED, botões) fica à <b>esquerda</b> de quem olha.<br><b>↺ Anti-horário:</b> topo à <b>direita</b>.<br><b>⊘ Não gira:</b> a cena fica em faixa no meio da tela.</div>'
+          :'<div class="nota">Horizontal (16:9) é o formato de TV deitada. Se o aparelho que exibe estiver em pé (celular, totem), a cena gira sozinha para continuar deitada e aparece o aviso “Vire o celular”.</div>')+
+        '<div class="acoes-linha"><button class="btn" data-cmd="gal-telas">🖥️ Ver telas prontas</button></div>')+
+      grupo('Cor de fundo',
+        campoCor('fundo','Fundo do palco',S.fundo||'#05070f').replace('data-p=','data-obj="s" data-p=')
       )+
       grupo('Dicas',
         '<div class="nota">• Arraste para mover; as <b>8 alças</b> redimensionam.<br>• Guias vermelhas = alinhamento automático (bordas, centros e outras camadas).<br>• Use <b>Alinhamento rápido</b> para posicionar perfeito num clique.<br>• <b>Ctrl + [ / ]</b> muda a ordem da camada.<br>• <b>Esc</b> trava a edição a qualquer momento.</div>');
@@ -1779,21 +2284,34 @@ function renderProps(){
     html+=grupo('Texto',`<div class="campo"><label>Mensagem</label><textarea data-p="conteudo.texto">${esc(c.texto||'')}</textarea></div>`+
       `<div class="linha2">${campoCor('conteudo.cor','Cor',c.cor||'#FFFFFF')+campoNum('conteudo.tamanho','Tamanho (px)',c.tamanho||60,10,300,1)}</div>`+
       `<div class="linha2">${campoSel('conteudo.fonte','Fonte',c.fonte||'Inter',FONTE_OPCOES.map(f=>[f,f]))+campoSel('conteudo.peso','Peso',c.peso||800,[[400,'Normal'],[600,'Semi-bold'],[700,'Bold'],[800,'Extra'],[900,'Black']])}</div>`+
-      `<div class="linha2">${campoSel('conteudo.al','Alinhamento',c.al||'centro',[['esquerda','Esquerda'],['centro','Centro'],['direita','Direita']])+campoChk('conteudo.sombra','Sombra no texto',c.sombra!==false)}</div>`);
+      `<div class="linha2">${campoSel('conteudo.al','Alinhamento',c.al||'centro',[['esquerda','Esquerda'],['centro','Centro'],['direita','Direita']])+campoChk('conteudo.sombra','Sombra no texto',c.sombra!==false)}</div>`+
+      campoSel('conteudo.anim','Letras animadas',c.anim||'nenhuma',ANIMS_TEXTO,'data-rerender="1"')+
+      `<div class="acoes-linha"><button class="btn" data-cmd="gal-letras">✨ Modelos de letras</button><button class="btn" data-cmd="gal-fontes">🔤 Ver as fontes</button></div>`);
   }
   if(cam.tipo==='letreiro'){
     const velNum=c.velocidade||16;
     const velPre=velNum<=10?'8':velNum<=24?'16':'40';
+    const vertical=c.direcao==='sobe'||c.direcao==='desce';
     html+=grupo('Letreiro',`<div class="campo"><label>Mensagem que rola</label><textarea data-p="conteudo.texto">${esc(c.texto||'')}</textarea></div>`+
-      `<div class="linha2">${campoSel('conteudo.velPre','Velocidade',velPre,[[8,'⚡ Rápido'],[16,'🚶 Médio'],[40,'🐢 Lento']],'data-rerender="1"')+campoSel('conteudo.direcao','Direção',c.direcao||'esquerda',[['esquerda','⬅ Para a esquerda'],['direita','➡ Para a direita']],'data-rerender="1"')}</div>`+
+      campoSel('conteudo.direcao','Direção',c.direcao||'esquerda',[
+        ['esquerda','⬅ Corre para a esquerda'],['direita','➡ Corre para a direita'],
+        ['sobe','⬆ Sobe (em pé, nos lados da tela)'],['desce','⬇ Desce (em pé, nos lados da tela)']],'data-rerender="1"')+
+      (vertical?campoSel('conteudo.leitura','Como se lê (texto em pé)',c.leitura||'baixo',[['baixo','De baixo para cima'],['cima','De cima para baixo']],'data-rerender="1"'):'')+
+      `<div class="campo"><label>Posição rápida</label><div class="linha4">
+        <button class="btn alinhar-btn" data-cmd="let-pos-rodape">⬇ Rodapé</button>
+        <button class="btn alinhar-btn" data-cmd="let-pos-topo">⬆ Topo</button>
+        <button class="btn alinhar-btn" data-cmd="let-pos-esq">◀ Lado esq. ⬆</button>
+        <button class="btn alinhar-btn" data-cmd="let-pos-dir">Lado dir. ⬆ ▶</button>
+      </div></div>`+
+      `<div class="linha2">${campoSel('conteudo.estilo','Estilo',c.estilo==='led'?'led':'classico',[['classico','Clássico (texto limpo)'],['led','Painel de LED (pontos)']],'data-rerender="1"')+campoSel('conteudo.velPre','Velocidade',velPre,[[8,'⚡ Rápido'],[16,'🚶 Médio'],[40,'🐢 Lento']],'data-rerender="1"')}</div>`+
       `<div class="linha2">${campoNum('conteudo.velocidade','Ajuste fino (segundos)',velNum,4,120,1)+campoNum('conteudo.tamanho','Tamanho (px)',c.tamanho||32,10,200,1)}</div>`+
       `<div class="linha2">${campoCor('conteudo.cor','Cor do texto',c.cor||'#FFC98A')+campoCor('conteudo.fundo','Cor da faixa',c.fundo&&c.fundo!=='transparente'?c.fundo:'#0A1E3C')}</div>`+
       campoChk('conteudo.semfaixa','Faixa transparente (deixa ver o que está atrás)',c.fundo==='transparente','data-rerender="1"')+
-      `<div class="linha2">${campoSel('conteudo.fonte','Fonte',c.fonte||'Anton',FONTE_OPCOES.map(f=>[f,f]))+campoSel('conteudo.efeito','Animação nas letras',c.efeito||'nenhuma',[
-        ['nenhuma','Sem animação'],['neon','✨ Neon pulsante'],['piscar','⚡ Piscando'],
-        ['brilho','💫 Brilho deslizante'],['cores','🌈 Cores dançando']],'data-rerender="1"')}</div>`+
-      `<div class="acoes-linha"><button class="btn" data-cmd="modeloslet">🎨 Modelos de letreiro</button></div>`+
-      '<div class="nota">Rápido ≈ 8 s, Médio ≈ 16 s, Lento ≈ 40 s para atravessar a tela. Igual no painel e na TV.</div>');
+      `<div class="linha2">${campoSel('conteudo.fonte','Fonte',c.fonte||'Anton',FONTE_OPCOES.map(f=>[f,f]))+campoSel('conteudo.efeito','Animação nas letras',c.efeito||'nenhuma',ANIMS_COMUNS,'data-rerender="1"')}</div>`+
+      campoTxt('conteudo.rotulo','Selo fixo ao lado do texto (opcional — ex.: PARTIDAS)',c.rotulo||'')+
+      `<div class="linha2">${campoCor('conteudo.rotuloCor','Cor do selo',c.rotuloCor||c.cor||'#FFC98A')+campoCor('conteudo.rotuloFundo','Fundo do selo',c.rotuloFundo||'#111111')}</div>`+
+      `<div class="acoes-linha"><button class="btn" data-cmd="gal-letreiros">🎨 Modelos de letreiro</button><button class="btn" data-cmd="gal-fontes">🔤 Ver as fontes</button></div>`+
+      '<div class="nota">Rápido ≈ 8 s, Médio ≈ 16 s, Lento ≈ 40 s para atravessar a tela. Igual no painel e na TV. O selo aparece só nos letreiros deitados.</div>');
   }
   if(cam.tipo==='carrossel'){
     html+=grupo('Passagem',`<div class="linha2">${campoNum('conteudo.intervalo','Segundos por imagem',c.intervalo||6,2,120,1)+campoSel('conteudo.ajuste','Enquadramento',c.ajuste||'cobrir',[['cobrir','Cobrir tela'],['conter','Imagem inteira']])}</div>`);
@@ -1811,27 +2329,41 @@ function renderProps(){
   }
   if(cam.tipo==='video'){
     const vids=videosDe(c);
-    html+=grupo(`Vídeos (${vids.length})`,
+    html+=grupo(`Vídeos (${vids.length}) — tocam um depois do outro`,
       vids.map((u,i)=>`<div class="mini-img vid-row" draggable="true" data-vi="${i}"><span class="vid-alca" title="Arraste para reordenar">⠿</span><span class="mi-url">${esc(nomeCurto(u))}</span>`+
         `<button class="icone-btn" data-cmd="vid-cima" data-i="${i}" title="Mover para cima">⬆</button>`+
         `<button class="icone-btn" data-cmd="vid-baixo" data-i="${i}" title="Mover para baixo">⬇</button>`+
         `<button class="icone-btn perigo" data-cmd="vid-rm" data-i="${i}" title="Remover">${ICO.lixo}</button></div>`).join('')+
-      `<input type="text" data-p="__vidurl" placeholder="Cole o link do vídeo (MP4 ou YouTube)" style="background:rgba(8,12,26,.72);border:1px solid var(--borda);border-radius:9px;color:var(--texto);padding:8px 10px;font-size:12.5px;width:100%">`+
-      `<div class="acoes-linha"><button class="btn" data-cmd="vid-add">🔗 Adicionar vídeo</button><button class="btn" data-cmd="vid-arq">📁 Enviar arquivo</button></div>`+
-      '<div class="nota">Na TV os vídeos tocam em sequência, um depois do outro, em loop, sem tela preta entre eles. Arraste pelo ⠿ ou use ⬆⬇ para ordenar.</div>');
+      `<div class="add-linha"><textarea data-p="__vidurl" rows="2" placeholder="Cole o link do vídeo (MP4 ou YouTube) — pode colar vários links, um por linha"></textarea><button class="btn btn-primario" data-cmd="vid-add">＋ Adicionar vídeo</button></div>`+
+      `<div class="acoes-linha"><button class="btn" data-cmd="vid-arq">📁 Enviar arquivo de vídeo</button></div>`+
+      '<div class="nota">Todos os vídeos desta camada tocam em sequência, em loop, sem tela preta entre um e outro. Arraste pelo ⠿ ou use ⬆⬇ para ordenar.</div>');
     html+=grupo('Exibição',campoSel('conteudo.ajuste','Enquadramento',c.ajuste||'cobrir',[['cobrir','Cobrir tela (corta o excesso)'],['conter','Vídeo inteiro (barras)'],['preencher','Esticar para preencher']])+
       campoChk('conteudo.mudo','Iniciar sem som (recomendado)',c.mudo!==false));
   }
   if(cam.tipo==='clima'){
-    html+=grupo('Clima',`<div class="linha2" style="grid-template-columns:1fr auto">${campoTxt('conteudo.cidade','Cidade',c.cidade||'')}<div class="campo"><label>&nbsp;</label><button class="btn" data-cmd="buscarcidade">🔍 Buscar</button></div></div>`+
+    html+=grupo('Clima',
+      campoSel('conteudo.modelo','Modelo',CLIMA_MODELOS.includes(c.modelo)?c.modelo:'hoje',[
+        ['hoje','🌤️ Agora + próximos dias'],['grande','🌡️ Temperatura gigante'],
+        ['dias','📅 Vários dias (a semana)'],['barra','↔ Barra fina (uma linha)']],'data-rerender="1"')+
+      `<div class="linha2" style="grid-template-columns:1fr auto">${campoTxt('conteudo.cidade','Cidade',c.cidade||'')}<div class="campo"><label>&nbsp;</label><button class="btn" data-cmd="buscarcidade">🔍 Buscar</button></div></div>`+
       `<div class="linha2">${campoNum('conteudo.dias','Dias de previsão',c.dias??3,0,7,1)+campoNum('conteudo.tamanho','Tamanho (px)',c.tamanho||30,10,120,1)}</div>`+
-      `<div class="linha2">${campoCor('conteudo.cor','Cor',c.cor||'#FFFFFF')+campoChk('conteudo.sensacao','Mostrar sensação',c.sensacao!==false)}</div>`+
+      `<div class="linha2">${campoCor('conteudo.cor','Cor',c.cor||'#FFFFFF')+campoChk('conteudo.sensacao','Mostrar sensação',c.sensacao!==false,'data-rerender="1"')}</div>`+
+      `<div class="acoes-linha"><button class="btn" data-cmd="gal-clima">🌤️ Ver os 4 modelos</button></div>`+
       '<div class="nota">Fonte: Open-Meteo (API aberta, sem cadastro). Atualiza a cada 15 minutos. 0 dias = só o tempo agora.</div>');
   }
   if(cam.tipo==='relogio'){
-    html+=grupo('Relógio',`<div class="linha2">${campoChk('conteudo.formato24','Formato 24 horas',c.formato24!==false)+campoChk('conteudo.data','Mostrar data',c.data!==false)}</div>`+
+    const modelo=['digital','flip','analogico','neon','compacto'].includes(c.modelo)?c.modelo:'digital';
+    html+=grupo('Relógio',
+      campoSel('conteudo.modelo','Modelo',modelo,[
+        ['digital','🔟 Digital (números grandes)'],['flip','🔁 Painel de pontos (aeroporto)'],
+        ['analogico','🕐 Analógico (ponteiros)'],['neon','✨ Neon emoldurado'],['compacto','↔ Compacto (uma linha)']],'data-rerender="1"')+
+      `<div class="linha2">${campoChk('conteudo.formato24','Formato 24 horas',c.formato24!==false)+campoChk('conteudo.data','Mostrar data',c.data!==false,'data-rerender="1"')}</div>`+
+      (modelo==='analogico'
+        ?`<div class="linha2">${campoChk('conteudo.digital','Horas em número ao lado',c.digital!==false,'data-rerender="1"')+campoChk('conteudo.segundos','Mostrar segundos',c.segundos===true,'data-rerender="1"')}</div>`
+        :`<div class="linha2">${campoChk('conteudo.segundos','Mostrar segundos',c.segundos===true,'data-rerender="1')}</div>`)+
       `<div class="linha2">${campoCor('conteudo.cor','Cor',c.cor||'#FFFFFF')+campoNum('conteudo.tamanho','Tamanho (px)',c.tamanho||64,14,300,1)}</div>`+
-      campoSel('conteudo.fonte','Fonte',c.fonte||'Inter',FONTE_OPCOES.map(f=>[f,f])));
+      campoSel('conteudo.fonte','Fonte',c.fonte||'Inter',FONTE_OPCOES.map(f=>[f,f]))+
+      `<div class="acoes-linha"><button class="btn" data-cmd="gal-relogios">🕒 Ver os 5 modelos</button><button class="btn" data-cmd="gal-fontes">🔤 Ver as fontes</button></div>`);
   }
   if(cam.tipo==='qr'){
     const qtipo=c.tipo||'whatsapp';
@@ -1883,6 +2415,7 @@ function lerValorInput(el){
 function substituirEl(cam){
   const velho=$(`#palcoInner .camada-el[data-id="${cam.id}"]`);
   if(!velho){ renderPalco(); return; }
+  pararAnim(velho);
   const novo=construirCamada(cam,false);
   novo.style.zIndex=S.camadas.indexOf(cam)+1;
   velho.replaceWith(novo);
@@ -1898,7 +2431,8 @@ function ligarProps(){
     if(!cam&&!alvoS) return;
     const v=lerValorInput(el);
     if(alvoS){
-      if(p==='orientacao'){ S.orientacao=v; encaixarPalco(); renderPalco(); }
+      if(p==='orientacao') definirOrientacao(v);
+      else if(p==='giro') definirGiro(v);
       else if(p==='fundo'){ S.fundo=v; renderPalco(); if(tvAberta){$('#tvPalco').style.background=v;} }
       salvar(); return;
     }
@@ -1961,14 +2495,17 @@ function comandoProps(cmd,btn){
   else if(cmd==='vid-add'){
     if(!cam) return;
     const inp=$('#propsCorpo [data-p="__vidurl"]');
-    const u=(inp?.value||'').trim();
-    if(!u){ aviso('Cole o link do vídeo primeiro.'); return; }
+    /* aceita vários links de uma vez: separados por espaço, vírgula ou quebra de linha */
+    const lista=String(inp?.value||'').split(/[\s,;]+/).map(s=>s.trim()).filter(s=>/^https?:\/\//i.test(s)||youtubeId(s));
+    if(!lista.length){ aviso('Cole o link do vídeo primeiro (MP4 ou YouTube).'); return; }
     if(!Array.isArray(cam.conteudo.videos)) cam.conteudo.videos=videosDe(cam.conteudo);
-    cam.conteudo.videos.push(u);
-    cam.conteudo.url=cam.conteudo.videos[0];
+    let novos=0;
+    lista.forEach(u=>{ if(!cam.conteudo.videos.includes(u)){ cam.conteudo.videos.push(u); novos++; } });
+    cam.conteudo.url=cam.conteudo.videos[0]||'';
     inp.value='';
     substituirEl(cam); renderProps(); salvar();
-    aviso('🎬 Vídeo adicionado — toca em sequência com os outros');
+    aviso(novos===1?'🎬 Vídeo adicionado — toca em sequência com os outros'
+      :`🎬 ${novos} vídeos adicionados — tocam em sequência, um depois do outro`);
   }
   else if(cmd==='vid-rm'){
     if(!cam) return;
@@ -1999,7 +2536,27 @@ function comandoProps(cmd,btn){
     });
   }
   else if(cmd==='buscarcidade'){ modalBuscarCidade(cam); }
-  else if(cmd==='modeloslet'){ if(cam&&cam.tipo==='letreiro') modalLetreiros(cam); }
+  else if(cmd==='gal-telas'){ modalGaleria('telas'); }
+  else if(cmd==='gal-letreiros'||cmd==='modeloslet'){ modalGaleria('letreiros'); }
+  else if(cmd==='gal-letras'){ modalGaleria('letras'); }
+  else if(cmd==='gal-fontes'){ modalGaleria('fontes'); }
+  else if(cmd==='gal-relogios'){ modalGaleria('relogios'); }
+  else if(cmd==='gal-clima'){ modalGaleria('clima'); }
+  else if(cmd.startsWith('let-pos-')){
+    /* atalhos: letreiro deitada no rodapé/topo, ou em pé nos lados da tela */
+    if(!cam||cam.tipo!=='letreiro') return;
+    const P={
+      'let-pos-rodape':{x:0,y:88,w:100,h:12},
+      'let-pos-topo':{x:0,y:0,w:100,h:12},
+      'let-pos-esq':{x:0,y:0,w:9,h:100,direcao:'sobe'},
+      'let-pos-dir':{x:91,y:0,w:9,h:100,direcao:'sobe'}
+    }[cmd];
+    if(!P) return;
+    Object.assign(cam,P);
+    renderTudo(); salvar();
+    aviso({'let-pos-rodape':'⬇ Letreiro no rodapé','let-pos-topo':'⬆ Letreiro no topo',
+      'let-pos-esq':'◀ Letreiro em pé no lado esquerdo (sobe)','let-pos-dir':'Lado direito ▶ letreiro em pé (sobe)'}[cmd]);
+  }
 }
 
 function nomeCurto(u){
@@ -2086,24 +2643,238 @@ const MODELOS_LETREIRO=[
    est:{cor:'#9B6DFF',fundo:'#0d0221',fonte:'Lobster',tamanho:40,velocidade:18,efeito:'cores'}}
 ];
 
-function modalLetreiros(cam){
+/* painéis de LED por uso — transporte e comércio. Trazem pele de pontos, selo
+   fixo ao lado do texto e cores de painel de rua. O texto é só um EXEMPLO:
+   entra quando o letreiro ainda tem a mensagem padrão. */
+const MODELOS_LED=[
+  {id:'onibus',grupo:'transporte',emoji:'🚌',nome:'Ônibus / rodoviária',desc:'Laranja de ponto de ônibus, com selo PARTIDAS',
+   texto:'🚌 14:30 · SÃO PAULO · PLATAFORMA 3 · EMBARQUE IMEDIATO ✦ 15:00 · BELO HORIZONTE · PLATAFORMA 1 ✦ 15:40 · RIO DE JANEIRO · AGUARDE NO GUICHÊ',
+   est:{cor:'#FFB020',fundo:'#070707',fonte:'Barlow Condensed',tamanho:38,velocidade:14,efeito:'nenhuma',estilo:'led',rotulo:'PARTIDAS',rotuloCor:'#FFB020',rotuloFundo:'#140a00'}},
+  {id:'estacao',grupo:'transporte',emoji:'🚏',nome:'Estação de ônibus',desc:'Amarelo de estação: horários e destinos',
+   texto:'HORÁRIOS · 05:10 CENTRO · 05:35 BAIRRO INDUSTRIAL · 06:00 TERMINAL · 06:25 SHOPPING · 06:50 AEROPORTO · PRÓXIMO ÔNIBUS: LINHA 402',
+   est:{cor:'#FFD400',fundo:'#050505',fonte:'Barlow Condensed',tamanho:36,velocidade:16,efeito:'nenhuma',estilo:'led',rotulo:'HORÁRIOS',rotuloCor:'#050505',rotuloFundo:'#FFD400'}},
+  {id:'metro',grupo:'transporte',emoji:'🚇',nome:'Metrô / trem',desc:'Verde de estação: próxima partida e plataforma',
+   texto:'PRÓXIMA PARTIDA · 3 MIN · PLATAFORMA 2 · DESTINO: ESTAÇÃO CENTRAL · EMBARQUE PELA DIREITA · MANTENHA A DISTÂNCIA DA PLATAFORMA',
+   est:{cor:'#39FF6A',fundo:'#02100a',fonte:'Roboto Condensed',tamanho:36,velocidade:15,efeito:'nenhuma',estilo:'led',rotulo:'PARTIDAS',rotuloCor:'#02100a',rotuloFundo:'#39FF6A'}},
+  {id:'aeroporto',grupo:'transporte',emoji:'✈️',nome:'Aeroporto',desc:'Amarelo de painel de voos, com selo VOOS',
+   texto:'VOO 3210 · RECIFE · EMBARQUE · PORTÃO 4 ✦ VOO 1250 · SÃO PAULO · ÚLTIMA CHAMADA · PORTÃO 2 ✦ VOO 4870 · BRASÍLIA · NO HORÁRIO · PORTÃO 7',
+   est:{cor:'#FFD400',fundo:'#030300',fonte:'Roboto Condensed',tamanho:36,velocidade:18,efeito:'nenhuma',estilo:'led',rotulo:'VOOS',rotuloCor:'#FFD400',rotuloFundo:'#141000'}},
+  {id:'shopping',grupo:'comercio',emoji:'🛍️',nome:'Shopping',desc:'Roxo de shopping: lojas, promoções e horário',
+   texto:'BEM-VINDO AO SHOPPING ✦ HOJE ATÉ AS 22H ✦ ESTACIONAMENTO GRÁTIS NAS COMPRAS ACIMA DE R$ 150 ✦ CINEMA: SESSÕES A CADA 40 MIN ✦ PRAÇA DE ALIMENTAÇÃO NO 3º PISO',
+   est:{cor:'#E9EDF8',fundo:'#120a2a',fonte:'Montserrat',tamanho:30,velocidade:18,efeito:'nenhuma',estilo:'led',rotulo:'SHOPPING',rotuloCor:'#FFFFFF',rotuloFundo:'#6D5EFC'}},
+  {id:'lanchonete',grupo:'comercio',emoji:'🍔',nome:'Lanchonete',desc:'Vermelho e amarelo de letreiro de lanchonete',
+   texto:'🍔 COMBO BURGER + FRITAS + REFRI POR R$ 29,90 🍟 PEÇA PELO WHATSAPP 🥤 MILKSHAKE 2 SABORES ✦ ABERTO ATÉ 23H',
+   est:{cor:'#FFD400',fundo:'#4a0a0a',fonte:'Bangers',tamanho:40,velocidade:12,efeito:'nenhuma',estilo:'led',rotulo:'LANCHES',rotuloCor:'#4a0a0a',rotuloFundo:'#FFD400'}},
+  {id:'cinema',grupo:'comercio',emoji:'🎬',nome:'Cinema',desc:'Painel de sessões por sala, com selo SESSÕES',
+   texto:'SESSÕES DE HOJE · SALA 1: 16H · 18H30 · 21H ✦ SALA 2: 15H · 17H15 · 19H45 · 22H ✦ SALA 3 (3D): 17H · 20H ✦ INGRESSOS NA BILHETERIA E NO SITE',
+   est:{cor:'#FFFFFF',fundo:'#0a0518',fonte:'Oswald',tamanho:34,velocidade:16,efeito:'nenhuma',estilo:'led',rotulo:'SESSÕES',rotuloCor:'#FFFFFF',rotuloFundo:'#B8336A'}},
+  {id:'senha',grupo:'comercio',emoji:'🔢',nome:'Banco / senha',desc:'Verde de painel de atendimento: senha e guichê',
+   texto:'SENHA A047 → GUICHÊ 3 ✦ SENHA A048 → GUICHÊ 1 ✦ SENHA A049 → AGUARDE ✦ ATENDIMENTO PREFERENCIAL: GUICHÊ 5',
+   est:{cor:'#39FF6A',fundo:'#020802',fonte:'Exo 2',tamanho:38,velocidade:14,efeito:'nenhuma',estilo:'led',rotulo:'ATENDIMENTO',rotuloCor:'#020802',rotuloFundo:'#39FF6A'}},
+  {id:'posto',grupo:'comercio',emoji:'⛽',nome:'Posto de combustível',desc:'Painel de preços por produto, com selo PREÇOS',
+   texto:'⛽ GASOLINA COMUM R$ 6,19 ✦ GASOLINA ADITIVADA R$ 6,59 ✦ ETANOL R$ 4,29 ✦ DIESEL S10 R$ 6,09 ✦ LAVA JATO R$ 25,00 · TROCA DE ÓLEO',
+   est:{cor:'#FF3B3B',fundo:'#080404',fonte:'Anton',tamanho:36,velocidade:14,efeito:'nenhuma',estilo:'led',rotulo:'PREÇOS',rotuloCor:'#080404',rotuloFundo:'#FFD400'}},
+  {id:'farmacia',grupo:'comercio',emoji:'💊',nome:'Farmácia',desc:'Verde de farmácia com selo PLANTÃO',
+   texto:'💊 PLANTÃO 24 HORAS ✦ MEDICAMENTOS COM ENTREGA GRÁTIS ✦ DESCONTO DE 20% NA 2ª UNIDADE ✦ VACINAÇÃO DA GRIPE — SEM FILA',
+   est:{cor:'#4DFFB0',fundo:'#02120c',fonte:'Fredoka',tamanho:32,velocidade:15,efeito:'nenhuma',estilo:'led',rotulo:'PLANTÃO',rotuloCor:'#02120c',rotuloFundo:'#4DFFB0'}},
+  {id:'mercado',grupo:'comercio',emoji:'🧺',nome:'Mercado / feira',desc:'Amarelo de mercado com as ofertas do dia',
+   texto:'🧺 OFERTAS DO DIA ✦ TOMATE R$ 4,99/kg ✦ FRANGO CONGELADO R$ 12,90/kg ✦ LEITE CAIXA R$ 4,49 ✦ PÃO DE AÇÚCAR R$ 7,90 ✦ SÁBADO: FEIRA DA PRODUÇÃO',
+   est:{cor:'#FFD400',fundo:'#101004',fonte:'Archivo Black',tamanho:28,velocidade:16,efeito:'nenhuma',estilo:'led',rotulo:'OFERTAS',rotuloCor:'#101004',rotuloFundo:'#FFD400'}}
+];
+/* em pé, nos lados da tela: a faixa inteira gira 90° e o texto sobe ou desce */
+const MODELOS_LATERAIS=[
+  {id:'lat-sobe',grupo:'lateral',emoji:'◀',nome:'Lado esquerdo · sobe',desc:'Painel de pontos laranja em pé na borda esquerda; o texto sobe',
+   texto:'BEM-VINDOS ✦ ANDAR 1: LOJAS E CAIXAS RÁPIDOS ✦ ANDAR 2: CINEMA E PRAÇA DE ALIMENTAÇÃO ✦ ESTACIONAMENTO NO SUBSOLO',
+   est:{cor:'#FFB020',fundo:'#070707',fonte:'Barlow Condensed',tamanho:34,velocidade:18,efeito:'nenhuma',estilo:'led',direcao:'sobe'},pos:{x:0,y:0,w:9,h:100}},
+  {id:'lat-desce',grupo:'lateral',emoji:'▶',nome:'Lado direito · desce',desc:'Painel de pontos ciano em pé na borda direita; o texto desce',
+   texto:'PROMOÇÃO RELÂMPAGO · SÓ HOJE · LEVE 2 E PAGUE 1 · CONDIÇÕES NA LOJA · APROVEITE',
+   est:{cor:'#22D3EE',fundo:'#03131a',fonte:'Exo 2',tamanho:34,velocidade:18,efeito:'nenhuma',estilo:'led',direcao:'desce'},pos:{x:91,y:0,w:9,h:100}}
+];
+const LETREIRO_GRUPOS=[
+  ['classico','Clássicos (coloridos)'],
+  ['transporte','Transportes — painel de LED'],
+  ['comercio','Comércio — painel de LED'],
+  ['lateral','Em pé, nos lados da tela — painel de LED']
+];
+const TODOS_LETREIROS=MODELOS_LETREIRO.map(m=>({id:m.id,emoji:m.emoji,nome:m.nome,desc:m.desc,grupo:'classico',
+  est:Object.assign({estilo:'classico',rotulo:''},m.est)})).concat(MODELOS_LED).concat(MODELOS_LATERAIS);
+
+/* receitas de letras animadas para a camada de Texto: fonte + cor + animação */
+const MODELOS_TEXTO=[
+  {id:'neon',emoji:'💜',nome:'Neon pulsante',desc:'Ciano neon pulsando, fonte alta e estreita',
+   texto:'ABERTO ATÉ 22H',est:{fonte:'Bebas Neue',anim:'neon',cor:'#22D3EE',tamanho:72,peso:400}},
+  {id:'brilho',emoji:'👑',nome:'Brilho dourado',desc:'Brilho deslizante em serifa elegante',
+   texto:'NOVIDADES',est:{fonte:'Playfair Display',anim:'brilho',cor:'#FFC98A',tamanho:60,peso:800}},
+  {id:'onda',emoji:'〰️',nome:'Ondinha',desc:'As letras sobem e descem em cascata',
+   texto:'BEM-VINDOS!',est:{fonte:'Fredoka',anim:'onda',cor:'#B8FF5C',tamanho:66,peso:700}},
+  {id:'pulos',emoji:'🦘',nome:'Pulos felizes',desc:'Cada letra pula na sua vez',
+   texto:'OFERTAS!',est:{fonte:'Luckiest Guy',anim:'pulos',cor:'#FFD166',tamanho:66}},
+  {id:'gira',emoji:'🌀',nome:'Letras girando',desc:'As letras dão um giro, uma por uma',
+   texto:'SÁBADO É AQUI',est:{fonte:'Bungee',anim:'gira',cor:'#FF69B4',tamanho:56}},
+  {id:'elastico',emoji:'🎈',nome:'Elástico',desc:'Letras esticando e amassando',
+   texto:'SUPER PROMO',est:{fonte:'Titan One',anim:'elastico',cor:'#22D3EE',tamanho:66}},
+  {id:'batida',emoji:'💗',nome:'Batendo',desc:'O texto inteiro bate como um coração',
+   texto:'SÓ HOJE',est:{fonte:'Anton',anim:'batida',cor:'#FF5470',tamanho:84,peso:400}},
+  {id:'glitch',emoji:'👾',nome:'Glitch',desc:'Falha retrô em fonte do futuro',
+   texto:'AO VIVO',est:{fonte:'Orbitron',anim:'glitch',cor:'#22D3EE',tamanho:56,peso:800}},
+  {id:'digitar',emoji:'⌨️',nome:'Máquina de escrever',desc:'As letras vão aparecendo uma a uma',
+   texto:'CHEGOU NOVIDADE',est:{fonte:'Press Start 2P',anim:'digitar',cor:'#E9EDF8',tamanho:30}},
+  {id:'cores',emoji:'🌈',nome:'Cores dançando',desc:'Manuscrita com as cores mudando',
+   texto:'Feliz aniversário!',est:{fonte:'Lobster',anim:'cores',cor:'#FF69B4',tamanho:70}},
+  {id:'piscar',emoji:'⚡',nome:'Piscando',desc:'Pisca para avisos urgentes',
+   texto:'ÚLTIMAS UNIDADES',est:{fonte:'Archivo Black',anim:'piscar',cor:'#FF5470',tamanho:56}}
+];
+const MODELOS_RELOGIO=[
+  {id:'digital',emoji:'🔟',nome:'Digital',desc:'Números grandes, o clássico',est:{modelo:'digital',fonte:'Inter',tamanho:64,cor:'#FFFFFF',data:true}},
+  {id:'flip',emoji:'🔁',nome:'Painel de pontos',desc:'Dígitos em pastilhas, estilo aeroporto',est:{modelo:'flip',fonte:'Barlow Condensed',tamanho:76,cor:'#FFC98A',data:false}},
+  {id:'analogico',emoji:'🕐',nome:'Analógico',desc:'Ponteiros com as horas em número ao lado',est:{modelo:'analogico',fonte:'Poppins',tamanho:44,cor:'#FFFFFF',digital:true,data:false},pos:{x:60,y:4,w:22,h:40}},
+  {id:'neon',emoji:'✨',nome:'Neon emoldurado',desc:'Moldura brilhante, fonte do futuro',est:{modelo:'neon',fonte:'Orbitron',tamanho:56,cor:'#22D3EE',data:true}},
+  {id:'compacto',emoji:'↔',nome:'Compacto',desc:'Hora e data numa linha só',est:{modelo:'compacto',fonte:'Oswald',tamanho:40,cor:'#E9EDF8',data:true},pos:{x:60,y:4,w:36,h:10}}
+];
+const MODELOS_CLIMA=[
+  {id:'hoje',emoji:'🌤️',nome:'Agora + próximos dias',desc:'Tempo de agora com sensação e a previsão dos próximos dias',est:{modelo:'hoje',dias:3,tamanho:30}},
+  {id:'grande',emoji:'🌡️',nome:'Temperatura gigante',desc:'O número da temperatura ocupa a camada',est:{modelo:'grande',dias:0,tamanho:72},pos:{x:4,y:8,w:40,h:44}},
+  {id:'dias',emoji:'📅',nome:'Vários dias',desc:'Uma fileira com a previsão de cada dia da semana',est:{modelo:'dias',dias:5,tamanho:26},pos:{x:4,y:4,w:62,h:18}},
+  {id:'barra',emoji:'↔',nome:'Barra fina',desc:'Tudo numa linha: para faixas de rodapé',est:{modelo:'barra',dias:3,tamanho:26},pos:{x:0,y:90,w:100,h:10}}
+];
+
+/* ---------- galeria de modelos (uma janela, várias abas) ----------
+   Cada modelo é aplicado na camada selecionada quando o tipo bate; senão o
+   painel cria uma camada nova já com o modelo. */
+const GAL_ABAS=[['telas','🖥️ Telas prontas'],['letreiros','📢 Letreiros'],['letras','✨ Letras animadas'],['fontes','🔤 Fontes'],['relogios','🕒 Relógios'],['clima','🌤️ Clima']];
+let galAba='telas', galCamId=null;
+const modalAberto=()=>!$('#modalFundo').classList.contains('escondido');
+
+function modalGaleria(aba){
+  galAba=GAL_ABAS.some(a=>a[0]===aba)?aba:'telas';
+  galCamId=selId;
   abrirModal(`
-    <h3>🎨 Modelos de letreiro</h3>
-    <p>Um clique aplica cores, fonte, velocidade e animação nas letras. A mensagem atual <b>continua a mesma</b> — só o visual muda.</p>
-    <div class="modelos-grid">${MODELOS_LETREIRO.map(m=>`
-      <button class="modelo-card" data-let="${m.id}">
-        <em>${m.emoji}</em><b>${m.nome}</b><span>${m.desc}</span>
-        <span class="let-prev" style="background:${m.est.fundo}"><b class="${m.est.efeito==='brilho'?'lt-efeito-brilho':m.est.efeito==='neon'?'lt-efeito-neon':''}" style="color:${m.est.cor};--ltc:${m.est.cor};font-family:'${m.est.fonte}',sans-serif">${(cam.conteudo.texto||'SEU TEXTO').slice(0,14)}</b></span>
-      </button>`).join('')}
-    </div>
-    <div class="modal-acoes"><button class="btn" data-fechar>Fechar</button></div>`);
-  $$('#modalCaixa [data-let]').forEach(b=>b.addEventListener('click',()=>{
-    const m=MODELOS_LETREIRO.find(x=>x.id===b.dataset.let);
+    <h3>✨ Modelos prontos</h3>
+    <p id="galTexto"></p>
+    <div class="modal-abas" id="galAbas">${GAL_ABAS.map(([id,n])=>`<button class="modal-aba${id===galAba?' ativa':''}" data-gal="${id}">${n}</button>`).join('')}</div>
+    <div id="galCorpo"></div>
+    <div class="modal-acoes"><button class="btn" data-fechar>Fechar</button></div>`,true);
+  $('#galAbas').addEventListener('click',e=>{
+    const b=e.target.closest('[data-gal]');
+    if(!b) return;
+    galAba=b.dataset.gal;
+    $$('#galAbas .modal-aba').forEach(x=>x.classList.toggle('ativa',x===b));
+    renderGaleria();
+  });
+  renderGaleria();
+}
+
+function cardSimples(m,atributo){
+  return `<button class="modelo-card" data-${atributo}="${m.id}"><em>${m.emoji}</em><b>${m.nome}</b><span>${m.desc}</span></button>`;
+}
+function cardLetra(m){
+  const e=m.est;
+  return `<button class="modelo-card" data-txt="${m.id}"><em>${m.emoji}</em><b>${m.nome}</b><span>${m.desc}</span>`+
+    `<span class="let-prev" style="background:#0b0f1e"><b class="${classeEfeito(e.anim)}" style="display:inline-block;color:${e.cor};--ltc:${e.cor};font-family:'${e.fonte}',sans-serif;font-size:${Math.round((e.tamanho||60)*0.32)}px;font-weight:${e.peso||800}">${letrasHtml('SEU TEXTO',e.anim)}</b></span></button>`;
+}
+function cardLetreiro(m,cam){
+  const e=m.est, led=e.estilo==='led';
+  const frase=String((cam&&cam.conteudo.texto)||m.texto||'SEU TEXTO').slice(0,22);
+  const b=`<b class="${classeEfeito(e.efeito)}" style="color:${e.cor};--ltc:${e.cor};font-family:'${e.fonte}',sans-serif;${led?'padding:7px 10px;':''}">${esc(frase)}</b>`;
+  const prev=led
+    ?`<span class="let-prev led" style="display:flex;background:${e.fundo};padding:0"><span class="lt-rotulo" style="background:${e.rotuloFundo||'#111111'};color:${e.rotuloCor||e.cor};font-family:'${e.fonte}',sans-serif">${esc(e.rotulo||'')}</span>${b}</span>`
+    :`<span class="let-prev" style="background:${e.fundo}">${b}</span>`;
+  return `<button class="modelo-card" data-let="${m.id}"><em>${m.emoji}</em><b>${m.nome}</b><span>${m.desc}</span>${prev}</button>`;
+}
+
+function renderGaleria(){
+  const cx=$('#galCorpo'), tx=$('#galTexto');
+  if(!cx||!tx) return;
+  const cam=porId(galCamId);
+  const naCamada=t=>(cam&&cam.tipo===t)?`Aplica na camada selecionada (<b>${esc(cam.nome)}</b>)`:`Vai criar uma <b>nova camada de ${t}</b>`;
+  let html='';
+  if(galAba==='telas'){
+    tx.innerHTML='Montagem completa (todas as camadas) para começar rápido. Um clique substitui as camadas atuais — se a cena atual tiver alterações sem gravar, o painel pergunta antes.';
+    html=`<div class="modelos-grid">${MODELOS.map(m=>cardSimples(m,'mod')).join('')}</div>`;
+  } else if(galAba==='letreiros'){
+    tx.innerHTML='Cores, fonte, velocidade e animação num clique. '+naCamada('letreiro')+', mantendo a sua mensagem. Os textos dos painéis de LED são <b>exemplos</b>: troque pelos seus avisos.';
+    html=LETREIRO_GRUPOS.map(([gid,nome])=>`<div class="modal-sec">${nome}</div><div class="modelos-grid">${TODOS_LETREIROS.filter(m=>m.grupo===gid).map(m=>cardLetreiro(m,cam&&cam.tipo==='letreiro'?cam:null)).join('')}</div>`).join('');
+  } else if(galAba==='letras'){
+    tx.innerHTML=naCamada('texto')+'. Cada modelo junta uma fonte, uma cor e uma animação das letras — depois ajuste tudo nas propriedades.';
+    html=`<div class="modelos-grid">${MODELOS_TEXTO.map(cardLetra).join('')}</div>`;
+  } else if(galAba==='fontes'){
+    tx.innerHTML=`São <b>${FONTE_OPCOES.length} fontes</b>. `+(cam&&['texto','letreiro','relogio','clima'].includes(cam.tipo)?`Aplica em <b>${esc(cam.nome)}</b>.`:'Vai criar uma <b>nova camada de texto</b> com a fonte escolhida.');
+    html=`<div class="modelos-grid">${FONTE_OPCOES.map(f=>`<button class="modelo-card fonte-card" data-fonte="${f}"><b style="font-family:'${f}',sans-serif">${f}</b><span style="font-family:'${f}',sans-serif;font-size:15px;color:var(--texto)">Aa Bb Cc 0123</span></button>`).join('')}</div>`;
+  } else if(galAba==='relogios'){
+    tx.innerHTML=naCamada('relogio')+'. São 5 modelos de relógio — todos seguem a hora do aparelho que exibe.';
+    html=`<div class="modelos-grid">${MODELOS_RELOGIO.map(m=>cardSimples(m,'rel')).join('')}</div>`;
+  } else {
+    tx.innerHTML=naCamada('clima')+', mantendo a cidade. São 4 modelos de clima, com a previsão da Open-Meteo.';
+    html=`<div class="modelos-grid">${MODELOS_CLIMA.map(m=>cardSimples(m,'cli')).join('')}</div>`;
+  }
+  cx.innerHTML=html;
+  ligarGaleria();
+}
+
+/* cria a camada se o tipo do modelo não bate com a selecionada */
+function camadaParaModelo(tipo){
+  const atual=porId(selId);
+  if(atual&&atual.tipo===tipo) return atual;
+  if(!checarEdicao()) return null;
+  novaCamada(tipo);
+  return porId(selId);
+}
+
+function aplicarModeloLetreiro(m){
+  const cam=camadaParaModelo('letreiro');
+  if(!cam) return null;
+  const c=cam.conteudo;
+  const padrao=!c.texto||/^\s*SEU LETREIRO AQUI/i.test(c.texto);
+  Object.assign(c,m.est);
+  if(padrao&&m.texto) c.texto=m.texto;
+  if(m.pos) Object.assign(cam,m.pos);
+  if(cam.nome==='Letreiro') cam.nome=m.nome;
+  substituirEl(cam); renderProps(); renderLista(); salvar();
+  return cam;
+}
+
+/* modelos de um único tipo: letras animadas, relógio e clima */
+function aplicarModeloTipo(lista,id,tipo){
+  const m=lista.find(x=>x.id===id);
+  if(!m) return;
+  const cam=camadaParaModelo(tipo);
+  if(!cam) return;
+  Object.assign(cam.conteudo,m.est);
+  if(m.texto&&(!cam.conteudo.texto||/^Sua mensagem aqui$/i.test(cam.conteudo.texto))) cam.conteudo.texto=m.texto;
+  if(m.pos) Object.assign(cam,m.pos);
+  if(cam.nome===(TIPOS[tipo]?.nome||tipo)) cam.nome=m.nome;
+  substituirEl(cam); renderProps(); renderLista(); salvar(); fecharModal();
+  aviso(`${m.emoji} “${m.nome}” aplicado em ${cam.nome} ✨`);
+}
+
+function ligarGaleria(){
+  const cx=$('#galCorpo');
+  if(!cx) return;
+  pararAnim($('#modalCaixa'));
+  cx.querySelectorAll('[data-mod]').forEach(b=>b.addEventListener('click',()=>aplicarModelo(b.dataset.mod)));
+  cx.querySelectorAll('[data-let]').forEach(b=>b.addEventListener('click',()=>{
+    const m=TODOS_LETREIROS.find(x=>x.id===b.dataset.let);
     if(!m) return;
-    Object.assign(cam.conteudo,m.est);
-    substituirEl(cam); renderProps(); salvar(); fecharModal();
+    const cam=aplicarModeloLetreiro(m);
+    if(!cam) return;
+    fecharModal();
     aviso(`${m.emoji} Letreiro “${m.nome}” aplicado ✨`);
   }));
+  cx.querySelectorAll('[data-txt]').forEach(b=>b.addEventListener('click',()=>aplicarModeloTipo(MODELOS_TEXTO,b.dataset.txt,'texto')));
+  cx.querySelectorAll('[data-rel]').forEach(b=>b.addEventListener('click',()=>aplicarModeloTipo(MODELOS_RELOGIO,b.dataset.rel,'relogio')));
+  cx.querySelectorAll('[data-cli]').forEach(b=>b.addEventListener('click',()=>aplicarModeloTipo(MODELOS_CLIMA,b.dataset.cli,'clima')));
+  cx.querySelectorAll('[data-fonte]').forEach(b=>b.addEventListener('click',()=>{
+    const f=b.dataset.fonte;
+    const tiposComFonte=['texto','letreiro','relogio','clima'];
+    const atual=porId(galCamId);
+    const cam=(atual&&tiposComFonte.includes(atual.tipo))?atual:camadaParaModelo('texto');
+    if(!cam) return;
+    cam.conteudo.fonte=f;
+    substituirEl(cam); renderProps(); renderLista(); salvar(); fecharModal();
+    aviso(`🔤 Fonte “${f}” aplicada em ${cam.nome}`);
+  }));
+  /* prévias "máquina de escrever" da galeria */
+  if(cx.querySelector('.lt-efeito-digitar')) animarDigitar($('#modalCaixa'));
 }
 
 /* upload de imagem: comprime e, se conectado, envia ao Supabase */
@@ -2209,12 +2980,19 @@ function ligarSegurar(btn,cb,ms=1000){
 }
 
 /* ---------- modal ---------- */
-function abrirModal(html){
-  $('#modalCaixa').innerHTML=html;
+function abrirModal(html,largo){
+  const caixa=$('#modalCaixa');
+  pararAnim(caixa);                 /* prévias de letras da janela anterior */
+  caixa.classList.toggle('largo',!!largo);
+  caixa.innerHTML=html;
   $('#modalFundo').classList.remove('escondido');
   $('#modalFundo').querySelectorAll('[data-fechar]').forEach(b=>b.addEventListener('click',fecharModal));
 }
-function fecharModal(){ $('#modalFundo').classList.add('escondido'); $('#modalCaixa').innerHTML=''; }
+function fecharModal(){
+  pararAnim($('#modalCaixa'));
+  $('#modalFundo').classList.add('escondido');
+  $('#modalCaixa').innerHTML='';
+}
 
 /* ---------- buscar cidade ---------- */
 function modalBuscarCidade(cam){
@@ -2315,188 +3093,374 @@ const MODELOS=[
    ]}
 ];
 
-function modalModelos(){
-  abrirModal(`
-    <h3>✨ Modelos prontos</h3>
-    <p>Um clique monta a tela inteira com layout profissional — depois você destrava a edição e ajusta o que quiser. <b>Atenção:</b> aplicar um modelo substitui as camadas atuais.</p>
-    <div class="modelos-grid">${MODELOS.map(m=>`
-      <button class="modelo-card" data-mod="${m.id}">
-        <em>${m.emoji}</em><b>${m.nome}</b><span>${m.desc}</span>
-      </button>`).join('')}
-    </div>
-    <div class="modal-acoes"><button class="btn" data-fechar>Fechar</button></div>`);
-  $$('#modalCaixa [data-mod]').forEach(b=>b.addEventListener('click',()=>aplicarModelo(b.dataset.mod)));
-}
-
+/* ---------- telas prontas (montagem completa) ---------- */
 function aplicarModelo(id){
   const m=MODELOS.find(x=>x.id===id);
   if(!m) return;
-  fecharModal();
-  abrirModal(`
-    <h3>${m.emoji} Aplicar “${m.nome}”?</h3>
-    <p>As <b>${S.camadas.length}</b> camadas atuais serão substituídas pelas ${m.criar().length} camadas do modelo. Você pode desfazer voltando ao zero com o botão de reset… mas é melhor conferir antes de confirmar.</p>
-    <div class="modal-acoes">
-      <button class="btn" data-fechar>Cancelar</button>
-      <button class="btn btn-primario" id="btnConfirmaMod">Aplicar modelo</button>
-    </div>`);
-  $('#btnConfirmaMod').addEventListener('click',()=>{
-    S.camadas=m.criar();
-    S.orientacao=m.orientacao;
-    S.fundo=m.fundo;
-    selId=null;
-    travar();
-    encaixarPalco();
-    renderTudo(); salvar(); fecharModal();
-    aviso(`${m.emoji} Modelo “${m.nome}” aplicado — edição travada por segurança.`);
+  /* a cena aberta tem alterações sem gravar? pergunta antes de substituir */
+  pedirSeSuja(()=>{
+    fecharModal();
+    abrirModal(`
+      <h3>${m.emoji} Aplicar “${m.nome}”?</h3>
+      <p>As <b>${S.camadas.length}</b> camadas atuais serão substituídas pelas ${m.criar().length} camadas do modelo, que vira uma <b>nova cena</b> — use <b>💾 Gravar</b> para dar um nome a ela. O formato passa a ser ${m.orientacao==='vertical'?'vertical (9:16)':'horizontal (16:9)'}.</p>
+      <div class="modal-acoes">
+        <button class="btn" data-fechar>Cancelar</button>
+        <button class="btn btn-primario" id="btnConfirmaMod">Aplicar modelo</button>
+      </div>`);
+    $('#btnConfirmaMod').addEventListener('click',()=>{
+      adotarEstado({v:1,orientacao:m.orientacao,fundo:m.fundo,camadas:m.criar()},'');
+      fecharModal();
+      aviso(`${m.emoji} Modelo “${m.nome}” aplicado como nova cena — 💾 Gravar para guardar. Edição travada por segurança.`);
+    });
   });
 }
 
-/* ---------- telas prontas (presets) ---------- */
-function telaSalvarAtual(nome){
-  nome=(nome||'').trim();
-  if(!nome){ aviso('Dê um nome para a tela (ex: Inauguração).'); return; }
-  const m=telasMap();
-  m[nome]={v:1,orientacao:S.orientacao,fundo:S.fundo,
-    camadas:JSON.parse(JSON.stringify(S.camadas)),
-    atualizado_em:new Date().toISOString()};
-  telasGravar(m);
-  aviso(`🗂 Tela “${nome}” salva — troque por ela no painel ou com 1 clique na TV.`);
+/* ---------- cenas: a tela inteira gravada, para criar outras e trocar ----------
+   Uma cena = formato + fundo + todas as camadas. Fica gravada no navegador
+   (e no Supabase, quando conectado); pode haver quantas cenas quiser, com
+   nomes diferentes, e a troca é com um clique aqui ou no controle da TV.
+   O painel lembra qual cena está aberta no editor e avisa quando ela tem
+   alterações sem gravar. O sentido do giro é da TV e não entra na cena. */
+const LS_CENA='neonplay_cena_atual';
+let cenaAtual=(()=>{ try{ return localStorage.getItem(LS_CENA)||''; }catch(e){ return ''; } })();
+function cenaAtualGravar(n){ try{ if(n) localStorage.setItem(LS_CENA,n); else localStorage.removeItem(LS_CENA); }catch(e){} }
+const cenaTemNome=()=> !!(cenaAtual&&telasMap()[cenaAtual]);
+function cenaBase(){
+  const t=cenaAtual?telasMap()[cenaAtual]:null;
+  return (t&&Array.isArray(t.camadas))?t:{orientacao:S?S.orientacao:'horizontal',fundo:'#05070f',camadas:[]};
+}
+/* assinatura do conteúdo (formato, fundo e camadas já normalizadas) para
+   saber se o editor tem alterações sem gravar em relação à cena aberta */
+function chaveCena(s){
+  const j=migrarDados(JSON.parse(JSON.stringify({camadas:(s&&s.camadas)||[]})));
+  return JSON.stringify([normOrient(s&&s.orientacao),(s&&s.fundo)||'#05070f',j.camadas]);
+}
+const cenaEstaSuja=()=> !!S && chaveCena(S)!==chaveCena(cenaBase());
+const cenaNoAr=()=> nuvemOk?String(telaAtivaNuvem||''):telaAtivaLocal();
+
+function atualizarCenaUI(){
+  const info=$('#cenaInfo');
+  if(!info||!S) return;
+  if(cenaTemNome()) info.innerHTML='🎬 '+esc(cenaAtual)+(cenaEstaSuja()?' <i>● alterações sem gravar</i>':' ● gravada');
+  else info.innerHTML='🎬 Nova cena'+((S.camadas.length||cenaEstaSuja())?' <i>● sem gravar</i>':'');
+  const ar=cenaNoAr();
+  if(ar) info.innerHTML+=' &nbsp;·&nbsp; 📺 no ar: '+esc(ar);
 }
 
-function telaAplicarPainel(nome){
-  const t=telasMap()[nome];
-  if(!t||!Array.isArray(t.camadas)) return;
-  S={v:1,orientacao:t.orientacao==='vertical'?'vertical':'horizontal',fundo:t.fundo||'#05070f',camadas:JSON.parse(JSON.stringify(t.camadas))};
-  selId=null;
-  travar();
-  encaixarPalco();
-  renderTudo(); salvar(); fecharModal();
-  aviso(`🗂 Tela “${nome}” aplicada no painel (e vai para as TVs conectadas).`);
-}
-
-function telaDefinirAtiva(nome){
-  if(nuvemOk){
-    supaCli.from('neon_config').update({tela_ativa:nome}).eq('id',1)
-      .then(r=>{
-        if(r.error){ aviso('⚠️ '+msgErroNuvem(r.error)); return; }
-        telaAtivaGravar(nome);
-        aviso(`📺 Tela “${nome}” definida como ATIVA — as TVs conectadas trocam sozinhas.`);
-        atualizarTagAtivaModal(nome);
-      })
-      .catch(e=>aviso('⚠️ '+msgErroNuvem(e)));
-  } else {
+/* troca o que está no ar nas TVs SEM mexer no que está aberto no editor */
+function cenaPôrNoAr(nome){
+  nome=String(nome||'');
+  const pronto=()=>{
     telaAtivaGravar(nome);
-    aviso(`📺 Tela “${nome}” marcada como ativa neste dispositivo (conecte o Supabase para valer nas TVs).`);
-    atualizarTagAtivaModal(nome);
-  }
+    atualizarCenaUI();
+    if(modalAberto()) modalCenas();
+    aviso(nome
+      ?`🎬 Cena “${nome}” no ar ${nuvemOk?'nas TVs conectadas':'na TV deste navegador'} — fica até alguém trocar.`
+      :'✏️ O editor está no ar: as TVs voltam a acompanhar o painel ao vivo.');
+  };
+  if(!nuvemOk||!supaCli){ pronto(); return; }
+  nuvemAtualizarConfig({tela_ativa:nome},true)
+    .then(()=>{ telaAtivaNuvem=nome; pronto(); })
+    .catch(e=>aviso('⚠️ '+msgErroNuvem(e),undefined,undefined,7000));
 }
 
-function telaApagar(nome){
+function cenaApagar(nome){
   const m=telasMap();
+  if(!m[nome]) return;
   delete m[nome];
   telasGravar(m);
-  if(nuvemOk&&supaCli){ supaCli.from('neon_tel').delete().eq('nome',nome).catch(()=>{}); }
-  if(telaAtivaLocal()===nome) telaAtivaGravar('');
-  modalTelas();
+  if(nuvemOk&&supaCli) supaCli.from('neon_tel').delete().eq('nome',nome).catch(()=>{});
+  if(cenaAtual===nome){ cenaAtual=''; cenaAtualGravar(''); }
+  /* era a que estava no ar? o editor volta a ir ao ar */
+  if(nuvemOk?String(telaAtivaNuvem||'')===nome:telaAtivaLocal()===nome){ cenaPôrNoAr(''); return; }
+  atualizarCenaUI();
+  aviso(`🗑️ Cena “${nome}” excluída.`);
+  if(modalAberto()) modalCenas();
 }
 
-function atualizarTagAtivaModal(nome){
-  const tag=$('#telAtivaNome');
-  if(tag) tag.textContent=nome;
+/* cria outra cena a partir de uma que já existe (para fazer variações) */
+function cenaDuplicar(nome){
+  const t=telasMap()[nome];
+  if(!t||!Array.isArray(t.camadas)) return;
+  const m=telasMap();
+  let novo=nome+' (2)', k=3;
+  while(m[novo]){ novo=nome+' ('+k+')'; k++; }
+  m[novo]=Object.assign(JSON.parse(JSON.stringify(t)),{atualizado_em:new Date().toISOString()});
+  telasGravar(m);
+  aviso(`⧉ Cena “${novo}” criada a partir de “${nome}”.`);
+  /* abre a cópia no editor para virar uma variação */
+  const suja=cenaEstaSuja();
+  cenaAbrir(novo);
+  if(!suja) fecharModal();
 }
 
-function modalTelas(){
+function proximoNomeCena(){
+  const m=telasMap();
+  let n=1;
+  while(m['Cena '+n]) n++;
+  return 'Cena '+n;
+}
+function cenaGravarComo(nome){
+  nome=String(nome||'').trim();
+  if(!nome){ aviso('Dê um nome para a cena (ex.: Normal, Promoção, Inauguração).'); return false; }
+  if(nome.length>40) nome=nome.slice(0,40);
+  const m=telasMap();
+  m[nome]={v:1,orientacao:S.orientacao,fundo:S.fundo||'#05070f',
+    camadas:JSON.parse(JSON.stringify(S.camadas)),atualizado_em:new Date().toISOString()};
+  telasGravar(m);
+  cenaAtual=nome;
+  cenaAtualGravar(nome);
+  atualizarCenaUI();
+  return true;
+}
+/* 💾 Gravar: com cena aberta, grava por cima; sem cena, pede um nome */
+function cenaGravar(){
+  if(cenaTemNome()){
+    if(cenaGravarComo(cenaAtual)) aviso(`💾 Cena “${cenaAtual}” gravada — as TVs que estão com ela no ar atualizam sozinhas.`);
+    return;
+  }
+  modalCenaSalvar(proximoNomeCena());
+}
+function modalCenaSalvar(sugestao){
+  abrirModal(`
+    <h3>💾 Gravar cena</h3>
+    <p>Um nome para esta montagem (todas as camadas). Você pode gravar quantas cenas quiser e trocar depois em <b>🎬 Cenas</b> ou direto no controle da TV.</p>
+    <div class="linha2" style="grid-template-columns:1fr auto;margin-top:12px">
+      <input type="text" id="cenaNome" value="${esc(sugestao||'')}" maxlength="40" placeholder="Ex.: Normal" style="background:rgba(8,12,26,.72);border:1px solid var(--borda);border-radius:9px;color:var(--texto);padding:9px 11px;font-size:13px">
+      <button class="btn btn-primario" id="cenaOk">💾 Gravar</button>
+    </div>
+    <div class="nota" id="cenaAviso" style="margin-top:8px"></div>
+    <div class="modal-acoes"><button class="btn" data-fechar>Cancelar</button></div>`);
+  const inp=$('#cenaNome');
+  inp.focus();
+  inp.select();
+  const ok=()=>{
+    const nome=inp.value.trim();
+    if(!nome){ $('#cenaAviso').textContent='Escreva um nome para a cena.'; return; }
+    if(telasMap()[nome]&&nome!==cenaAtual){
+      $('#cenaAviso').innerHTML=`Já existe uma cena com esse nome. <button class="btn mini" id="cenaSobrescrever" style="margin-top:6px">Sobrescrever “${esc(nome)}”</button>`;
+      $('#cenaSobrescrever').addEventListener('click',()=>{ if(cenaGravarComo(nome)) fecharModal(); });
+      return;
+    }
+    if(cenaGravarComo(nome)) fecharModal();
+  };
+  $('#cenaOk').addEventListener('click',ok);
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); ok(); } });
+}
+
+/* trocar de cena (ou aplicar um modelo) com alterações sem gravar: pergunta */
+function pedirSeSuja(acao){
+  if(!cenaEstaSuja()){ acao(); return; }
+  const de=cenaTemNome()?cenaAtual:'a nova cena';
+  abrirModal(`
+    <h3>💾 Gravar antes?</h3>
+    <p>Há alterações sem gravar em <b>${esc(de)}</b>. O que você quer fazer?</p>
+    <div class="acoes-linha" style="margin-top:14px">
+      <button class="btn btn-primario" id="sujaGravar">💾 Gravar e continuar</button>
+      <button class="btn" id="sujaSeguir">Continuar sem gravar</button>
+      <button class="btn" id="sujaCancelar">Cancelar</button>
+    </div>`);
+  $('#sujaCancelar').addEventListener('click',fecharModal);
+  $('#sujaSeguir').addEventListener('click',()=>{ fecharModal(); acao(); });
+  $('#sujaGravar').addEventListener('click',()=>{
+    const ok=cenaTemNome()?cenaGravarComo(cenaAtual):cenaGravarComo(proximoNomeCena());
+    if(ok){ fecharModal(); acao(); }
+  });
+}
+
+/* troca o conteúdo inteiro do editor por outro estado e reencaixa tudo */
+function adotarEstado(novo,nome){
+  S=migrarDados(Object.assign({giro:S.giro||'horario'},novo));
+  cenaAtual=nome||'';
+  cenaAtualGravar(cenaAtual);
+  selId=null;
+  travar();                 /* trava a edição e re-renderiza tudo */
+  atualizarFormatoUI();
+  encaixarPalco();
+  salvar();
+}
+function cenaAbrir(nome){
+  const t=telasMap()[nome];
+  if(!t||!Array.isArray(t.camadas)) return;
+  const suja=cenaEstaSuja();
+  const aplicar=()=>{
+    adotarEstado({v:1,orientacao:t.orientacao,fundo:t.fundo||'#05070f',camadas:JSON.parse(JSON.stringify(t.camadas))},nome);
+    aviso(`🎬 Cena “${nome}” aberta no editor — as TVs que acompanham o editor mostram ela agora.`);
+  };
+  if(suja) pedirSeSuja(aplicar);
+  else { aplicar(); fecharModal(); }
+}
+function cenaNova(){
+  const suja=cenaEstaSuja();
+  const aplicar=()=>{
+    adotarEstado({v:1,orientacao:S.orientacao,fundo:'#05070f',camadas:[]},'');
+    aviso('＋ Nova cena em branco — monte do zero ou comece por ✨ Modelos prontos. Use 💾 Gravar para dar um nome.');
+  };
+  if(suja) pedirSeSuja(aplicar);
+  else { aplicar(); fecharModal(); }
+}
+
+function modalCenas(){
   const m=telasMap();
   const nomes=Object.keys(m).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const ar=cenaNoAr();
   abrirModal(`
-    <h3>🗂 Telas prontas</h3>
-    <p>Guarde montagens completas (todas as camadas) e troque entre elas com um clique — aqui no painel ou direto na TV. Ex.: <b>Inauguração</b>, <b>Promoção</b>, <b>Normal</b>.</p>
+    <h3>🎬 Cenas</h3>
+    <p>Uma cena é a tela inteira (todas as camadas). Grave quantas quiser — <b>Normal</b>, <b>Promoção</b>, <b>Inauguração</b> — e troque com um clique aqui ou no controle da TV. <b>⧉</b> cria uma cópia para você fazer uma variação no editor.</p>
     <div class="linha2" style="grid-template-columns:1fr auto;margin-top:12px">
-      <input type="text" id="telNome" placeholder="Nome da tela (ex: Promoção)" style="background:rgba(8,12,26,.72);border:1px solid var(--borda);border-radius:9px;color:var(--texto);padding:9px 11px;font-size:13px">
-      <button class="btn btn-primario" id="telSalvar">💾 Salvar atual</button>
+      <input type="text" id="cenaNome2" placeholder="Gravar a tela atual como… (ex.: Promoção)" style="background:rgba(8,12,26,.72);border:1px solid var(--borda);border-radius:9px;color:var(--texto);padding:9px 11px;font-size:13px">
+      <button class="btn btn-primario" id="cenaSalvarComo">💾 Gravar a tela atual</button>
     </div>
-    <div class="resultado-cidade" id="telLista" style="margin-top:12px">
-      ${nomes.length?'':'<div class="nota">Nenhuma tela salva ainda — monte a tela que quiser e salve acima.</div>'}
-      ${nomes.map(n=>`<div class="mini-img" style="justify-content:space-between">
-        <span class="mi-url" style="flex:1;font-size:12.5px;color:var(--texto);font-weight:700">🗂 ${esc(n)}${n===telaAtivaLocal()?' <b style="color:#ffd166">· ativa</b>':''}</span>
-        <button class="btn mini" data-tela-aplicar="${esc(n)}">▶ Aplicar</button>
-        <button class="btn mini" data-tela-ativa="${esc(n)}" title="Mostrar esta tela nas TVs agora">📺 Definir na TV</button>
-        <button class="icone-btn perigo" data-tela-apagar="${esc(n)}" title="Excluir tela">${ICO.lixo}</button>
+    <div id="cenaLista" style="margin-top:4px">
+      <div class="cena-item${ar?'':' ativa'}">
+        <span class="cena-nome">✏️ Editor — ao vivo (o que está aberto no painel)</span>
+        <span class="cena-tags">${ar?'':'<span class="cena-tag ar">📺 no ar</span>'}</span>
+        <div class="cena-acoes"><button class="btn mini" data-cena-ac="ar" ${ar?'':'disabled'}>${ar?'📺 Pôr na TV':'📺 Está no ar'}</button></div>
+      </div>
+      ${nomes.length?'':'<div class="nota" style="margin-top:8px">Nenhuma cena gravada ainda — monte a tela e grave acima (ou use <b>💾 Gravar</b> no topo do palco).</div>'}
+      ${nomes.map(n=>`
+      <div class="cena-item${n===cenaAtual?' ativa':''}" data-cena="${esc(n)}">
+        <span class="cena-nome">🎬 ${esc(n)}</span>
+        <span class="cena-tags">${n===cenaAtual?'<span class="cena-tag editor">✏️ no editor</span>':''}${n===ar?'<span class="cena-tag ar">📺 no ar</span>':''}</span>
+        <div class="cena-acoes">
+          <button class="btn mini" data-cena-ac="abrir" ${n===cenaAtual?'disabled':''}>▶ Abrir no editor</button>
+          <button class="btn mini" data-cena-ac="ar" ${n===ar?'disabled':''}>${n===ar?'📺 Está no ar':'📺 Pôr na TV'}</button>
+          <button class="icone-btn" data-cena-ac="copiar" title="Criar uma cópia desta cena (variação)">⧉</button>
+          <button class="icone-btn perigo" data-cena-ac="apagar" title="Excluir cena">${ICO.lixo}</button>
+        </div>
       </div>`).join('')}
     </div>
-    <div class="nota" style="margin-top:8px">“Definir na TV” troca o que está no ar <b>sem mexer</b> nas camadas que você está editando. Aplicando no painel, as TVs sincronizam pelo fluxo normal.</div>
-    <div class="modal-acoes"><button class="btn" data-fechar>Fechar</button></div>`);
-  $('#telSalvar').addEventListener('click',()=>{
-    telaSalvarAtual($('#telNome').value);
-    modalTelas();
+    <div class="nota" style="margin-top:8px">“Pôr na TV” troca o que está no ar <b>sem mexer</b> no editor. Na TV, o botão <b>✏️ Editor</b> volta a acompanhar o painel ao vivo.</div>
+    <div class="modal-acoes"><button class="btn" data-fechar>Fechar</button></div>`,true);
+  const salvarComo=()=>{
+    if(cenaGravarComo($('#cenaNome2').value)){ aviso('💾 Cena gravada'); modalCenas(); }
+  };
+  $('#cenaSalvarComo').addEventListener('click',salvarComo);
+  $('#cenaNome2').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); salvarComo(); } });
+  $('#cenaLista').addEventListener('click',e=>{
+    const b=e.target.closest('[data-cena-ac]');
+    if(!b) return;
+    const item=b.closest('.cena-item');
+    const ac=b.dataset.cenaAc;
+    if(ac==='ar') cenaPôrNoAr(item.dataset.cena===undefined?'':item.dataset.cena);
+    else if(ac==='copiar') cenaDuplicar(item.dataset.cena);
+    else if(ac==='abrir') cenaAbrir(item.dataset.cena);
+    else if(ac==='apagar'){
+      /* exclui com confirmação em dois toques */
+      if(b.dataset.confirma==='1'){ cenaApagar(item.dataset.cena); return; }
+      b.dataset.confirma='1';
+      b.title='Clique de novo para excluir';
+      b.classList.add('on');
+      setTimeout(()=>{ if(b.isConnected){ delete b.dataset.confirma; b.title='Excluir cena'; b.classList.remove('on'); } },2600);
+    }
   });
-  $('#telNome').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#telSalvar').click(); } });
-  $$('#telLista [data-tela-aplicar]').forEach(b=>b.addEventListener('click',()=>telaAplicarPainel(b.dataset.telaAplicar)));
-  $$('#telLista [data-tela-ativa]').forEach(b=>b.addEventListener('click',()=>telaDefinirAtiva(b.dataset.telaAtiva)));
-  $$('#telLista [data-tela-apagar]').forEach(b=>b.addEventListener('click',()=>telaApagar(b.dataset.telaApagar)));
+  /* a cena "no ar" pode ter sido trocada na própria TV: confere na nuvem */
+  if(nuvemOk&&supaCli) nuvemCarregar().then(r=>{
+    const a=cenaRemota(r);
+    if(a!==String(telaAtivaNuvem||'')&&modalAberto()&&$('#cenaLista')){ telaAtivaNuvem=a; atualizarCenaUI(); modalCenas(); }
+  }).catch(()=>{});
 }
 
 /* ---------- mini-preview (picture-in-picture) ---------- */
-let piiAtivo=false, piiLimite=0, piiFechado=false;
-function piiOn(){
-  if(piiAtivo||piiFechado) return;
-  piiAtivo=true;
-  const card=$('.cartao-palco');
-  /* reserva o espaço que o palco ocupava antes de virar mini-TV:
-     a página não salta quando ele sai do fluxo */
-  const espaco=$('#piiEspaco');
-  if(espaco){ espaco.style.height=card.offsetHeight+'px'; espaco.style.marginBottom='0'; }
-  document.body.classList.add('pii');
-  $('#piiAcoes').classList.remove('escondido');
-  $('#palcoArea').style.aspectRatio=(stageW()>stageH())?'16/9':'9/16';
-  requestAnimationFrame(()=>{ encaixarPalco(); atualizarPII(); });
+/* ---------- prévia presa no topo (celular e tablet) ----------
+   Nesses tamanhos a página é um app-shell: o cabeçalho é fixo e só a área
+   de baixo (#layout) rola. Quando o palco rola para fora, o cartão dele
+   vira uma FAIXA FIXA logo abaixo do cabeçalho — só a prévia — e a lista
+   de camadas continua rolando por baixo, sem passar por cima dela. */
+let piiAtivo=false, piiFechado=false, toquePrev=null;
+const modoCompacto=()=>window.matchMedia('(max-width:980px)').matches;
+const topoH=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topoH'))||61;
+/* altura da faixa: acompanha a largura da tela, com teto para não roubar
+   espaço da lista em telas baixas */
+function previaAltura(){
+  const vertical=stageH()>stageW();
+  const base=clamp(Math.round(window.innerWidth*(vertical?0.2:0.17)),118,vertical?230:170);
+  return clamp(Math.round(Math.min(base,(window.innerHeight-topoH())*0.34)),76,base);
 }
-function piiOff(limpaEspaco){
-  if(!piiAtivo) return;
+function aplicarPreviaH(){ document.documentElement.style.setProperty('--previaH',previaAltura()+'px'); }
+/* na tela compacta (até 980px) a área do palco guarda o formato da cena:
+   9:16 para cena vertical, 16:9 para horizontal (com teto de altura no CSS) */
+function aplicarAspecto(){
+  const area=$('#palcoArea');
+  if(!area) return;
+  area.style.aspectRatio=(modoCompacto()&&!piiAtivo)?(stageH()>stageW()?'9/16':'16/9'):'';
+}
+function piiOn(){
+  if(piiAtivo||piiFechado||tvAberta||!modoCompacto()) return;
+  const lay=$('#layout'), card=$('.cartao-palco');
+  if(!lay||!card) return;
+  const alto=card.offsetHeight;
+  const gap=parseFloat(getComputedStyle(lay).rowGap)||12;
+  piiAtivo=true;
+  aplicarPreviaH();
+  aplicarAspecto();
+  document.body.classList.add('pii');
+  /* o cartão saiu do fluxo: a lista continua exatamente onde estava */
+  lay.scrollTop=Math.max(0,lay.scrollTop-alto-gap);
+  encaixarPalco();
+}
+function piiOff(){
+  if(!piiAtivo&&!piiFechado) return;
   piiAtivo=false;
-  document.body.classList.remove('pii');
-  $('#piiAcoes').classList.add('escondido');
-  $('#palcoArea').style.aspectRatio='';
-  if(limpaEspaco){
-    const espaco=$('#piiEspaco');
-    if(espaco) espaco.style.height='0';
-  }
-  requestAnimationFrame(()=>{ encaixarPalco(); });
+  piiFechado=false;
+  document.body.classList.remove('pii','pii-fechado');
+  aplicarAspecto();
+  requestAnimationFrame(encaixarPalco);
+}
+/* ⛶ ou tocar na prévia: volta ao palco grande, no topo */
+function piiExpandir(){
+  const lay=$('#layout');
+  piiOff();
+  if(lay) lay.scrollTop=0;
+  aplicarAspecto();
+  requestAnimationFrame(encaixarPalco);
 }
 function atualizarPII(){
-  if(tvAberta){ piiOff(true); return; }
-  const card=$('.cartao-palco');
-  if(!card) return;
-  if(!piiAtivo){
-    const r=card.getBoundingClientRect();
-    piiLimite=r.bottom+window.scrollY;
+  if(tvAberta||!modoCompacto()){ if(piiAtivo||piiFechado) piiOff(); return; }
+  const lay=$('#layout'), card=$('.cartao-palco');
+  if(!lay||!card) return;
+  const st=lay.scrollTop;
+  if(piiAtivo){
+    /* fechada: reaparece (e o palco volta a ficar grande) ao voltar ao topo */
+    if(piiFechado&&st<=2) piiExpandir();
+    return;
   }
-  const topoH=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topoH'))||54;
-  const y=window.scrollY;
-  const voltou=y+topoH+26<piiLimite;
-  if(voltou&&piiFechado){
-    piiFechado=false;   /* rolou de volta ao palco: rearma e libera o espaço reservado */
-    const espaco=$('#piiEspaco');
-    if(espaco) espaco.style.height='0';
-  }
-  /* liga quando o fim do palco passa do cabeçalho; desliga um pouco antes (evita piscar) */
-  //if(!piiAtivo && y+topoH+2>piiLimite && !piiFechado) piiOn();
-  //else if(piiAtivo && voltou) piiOff();
+  if(st>=card.offsetTop+card.offsetHeight-2) piiOn();
 }
 function ligarPII(){
-  $('#btnPiiExp').addEventListener('click',()=>{
-    piiOff(true);
-    const card=$('.cartao-palco');
-    const y=card.getBoundingClientRect().top+window.scrollY-8;
-    window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
-  });
+  const lay=$('#layout');
+  lay.addEventListener('scroll',()=>requestAnimationFrame(atualizarPII),{passive:true});
+  $('#btnPiiExp').addEventListener('click',piiExpandir);
   $('#btnPiiX').addEventListener('click',()=>{
-    piiOff(false);   /* mantém o espaço reservado: sem salto ao fechar */
-    piiFechado=true; /* fica fechado até rolar de volta para cima do palco */
-    aviso('Mini-prévia fechada — role a página para cima para ver o palco inteiro.');
+    if(!piiAtivo) return;
+    piiFechado=true;
+    document.body.classList.add('pii-fechado');
+    /* se, sem a faixa, a lista cabe toda na tela (não sobra rolagem), não
+       existe "voltar ao topo" para reabrir a prévia: nesse caso o palco
+       grande volta logo em seguida */
+    requestAnimationFrame(()=>{
+      const lay=$('#layout');
+      if(piiFechado&&lay&&lay.scrollTop<=2){
+        piiExpandir();
+        aviso('A lista cabe na tela sem rolar — o palco grande continua no topo.');
+        return;
+      }
+      aviso('Prévia fixa fechada — role até o topo para ver o palco de novo.');
+    });
   });
-  window.addEventListener('scroll',()=>requestAnimationFrame(atualizarPII),{passive:true});
-  window.addEventListener('resize',()=>{ if(piiAtivo) requestAnimationFrame(encaixarPalco); });
+  /* tocar na prévia fixa também expande — menos com a edição ativa e o
+     toque numa camada: aí o toque só seleciona a camada */
+  const area=$('#palcoArea');
+  area.addEventListener('pointerdown',e=>{ toquePrev={x:e.clientX,y:e.clientY,camada:!!e.target.closest('.camada-el')}; },true);
+  area.addEventListener('pointerup',e=>{
+    if(!toquePrev) return;
+    const t=toquePrev;
+    toquePrev=null;
+    if(!piiAtivo||piiFechado) return;
+    if(Math.hypot(e.clientX-t.x,e.clientY-t.y)>8) return;
+    if(editavel&&t.camada) return;
+    piiExpandir();
+  });
 }
 
 /* ---------- exportar / importar / reset ---------- */
@@ -2516,9 +3480,9 @@ function importarConfig(file){
     try{
       const j=JSON.parse(leitor.result);
       if(!j||!Array.isArray(j.camadas)) throw new Error('formato');
-      S={v:1,orientacao:j.orientacao==='vertical'?'vertical':'horizontal',fundo:j.fundo||'#05070f',camadas:j.camadas};
-      selId=null; travar(); encaixarPalco(); renderTudo(); salvar();
-      aviso('Configuração importada ✅');
+      /* o arquivo pode trazer o formato e o fundo; o giro continua sendo o da TV */
+      adotarEstado({v:1,orientacao:j.orientacao,fundo:j.fundo||'#05070f',camadas:j.camadas},'');
+      aviso('Configuração importada ✅ — ela é uma nova cena: use 💾 Gravar para dar um nome.');
     }catch(e){ aviso('⚠️ Esse arquivo não é uma configuração válida do NeonPlay.'); }
   };
   leitor.readAsText(file);
@@ -2531,8 +3495,8 @@ function modalReset(){
     <button class="segurar perigo" id="segReset"><div class="fill"></div><span>Segure para apagar tudo</span></button>
     <div class="modal-acoes"><button class="btn" data-fechar>Cancelar</button></div>`);
   ligarSegurar($('#segReset'),()=>{
-    S={v:1,orientacao:'horizontal',fundo:'#05070f',camadas:demoCamadas()};
-    selId=null; travar(); encaixarPalco(); renderTudo(); salvar(); fecharModal();
+    adotarEstado({v:1,orientacao:'horizontal',fundo:'#05070f',camadas:demoCamadas()},'');
+    fecharModal();
     aviso('Painel restaurado ao layout de demonstração.');
   },1200);
 }
@@ -2541,19 +3505,35 @@ function modalReset(){
 function renderTV(){
   limparLimpezas();
   const inn=$('#tvInner');
+  Array.from(inn.children).forEach(pararAnim);
   inn.innerHTML='';
   inn.style.background=S.fundo||'#05070f';
   inn.style.width=stageW()+'px';
   inn.style.height=stageH()+'px';
   S.camadas.filter(c=>c.visivel).forEach(c=>inn.appendChild(construirCamada(c,true)));
 }
+/* mesma regra da TV: quando a tela está no formato oposto ao da cena, o
+   palco inteiro gira 90° (sentido do giro escolhido) e um aviso explica */
 function encaixarTV(){
   const W=stageW(), H=stageH();
-  const s=Math.min(window.innerWidth/W, window.innerHeight/H);
+  const e=encaixeTela(W,H,window.innerWidth,window.innerHeight,S.giro);
   const p=$('#tvPalco');
-  p.style.width=(W*s)+'px';
-  p.style.height=(H*s)+'px';
-  $('#tvInner').style.transform=`scale(${s})`;
+  p.style.position='fixed';
+  p.style.left='50%';
+  p.style.top='50%';
+  /* tamanho já ampliado: o conteúdo cresce a partir do canto e preenche o palco */
+  p.style.width=(W*e.s)+'px';
+  p.style.height=(H*e.s)+'px';
+  p.style.transform='translate(-50%,-50%)'+(e.rot?' rotate('+e.rot+'deg)':'');
+  $('#tvInner').style.transform=`scale(${e.s})`;
+  const av=$('#tvAviso');
+  if(!av) return;
+  const g=S.giro==='antihorario'?'anti-horário':S.giro==='nenhum'?'desligado':'horário';
+  av.textContent=e.vire
+    ?'🔄 Vire o aparelho: numa tela em pé a programação horizontal gira para preencher tudo'
+    :(e.rot?`↻ É assim que uma TV deitada mostra esta cena vertical (giro ${g}) — troque o sentido em ↻ Giro`
+    :(H>W?'Faixa no meio da tela: o giro está desligado — escolha ↻ Horário ou ↺ Anti-horário':''));
+  av.classList.toggle('escondido',!av.textContent);
 }
 function abrirTV(){
   tvAberta=true;
@@ -2691,8 +3671,18 @@ function ligarEventos(){
     if(!checarEdicao()) return;
     $('#tiposChips').classList.toggle('escondido');
   });
-  $('#btnModelos').addEventListener('click',modalModelos);
-  $('#btnTelas').addEventListener('click',modalTelas);
+  $('#btnModelos').addEventListener('click',()=>modalGaleria('telas'));
+  $('#btnCenas').addEventListener('click',modalCenas);
+  $('#btnCenaGravar').addEventListener('click',cenaGravar);
+  $('#btnCenaNova').addEventListener('click',cenaNova);
+  /* Horizontal | Vertical e o sentido do giro: os mesmos botões segmentados
+     aparecem na barra do palco e em "Ajustes da tela" */
+  document.addEventListener('click',e=>{
+    const o=e.target.closest('[data-orient]');
+    if(o){ definirOrientacao(o.dataset.orient); return; }
+    const g=e.target.closest('[data-giro]');
+    if(g) definirGiro(g.dataset.giro);
+  });
   $('#abasLista').addEventListener('click',e=>{
     const b=e.target.closest('[data-aba]');
     if(!b) return;
@@ -2724,28 +3714,43 @@ function init(){
   S=carregar();
   construirChips();
   ligarEventos();
+  /* altura real do cabeçalho: o layout e a faixa da prévia começam abaixo dele */
+  const topo=document.querySelector('.topo');
+  if(topo){
+    const medirTopo=()=>{
+      document.documentElement.style.setProperty('--topoH',topo.offsetHeight+'px');
+      aplicarPreviaH();
+    };
+    medirTopo();
+    new ResizeObserver(medirTopo).observe(topo);
+  }
+  aplicarPreviaH();
+  aplicarAspecto();
   renderTudo();
   encaixarPalco();
+  atualizarFormatoUI();
   tickRelogios();
   setInterval(tickRelogios,1000);
   new ResizeObserver(()=>{
     encaixarPalco();
     if(tvAberta) encaixarTV();
   }).observe($('#palcoArea'));
-  /* altura do topo alimenta o mini-preview fixo (picture-in-picture) */
-  const topo=document.querySelector('.topo');
-  if(topo){
-    const medirTopo=()=>document.documentElement.style.setProperty('--topoH',topo.offsetHeight+'px');
-    medirTopo();
-    new ResizeObserver(medirTopo).observe(topo);
-  }
-  window.addEventListener('resize',()=>{ if(tvAberta) encaixarTV(); });
-  /* girou o celular/tablet: reencaixa o palco e o PiP sem bagunçar as camadas */
-  window.addEventListener('orientationchange',()=>setTimeout(()=>{
+  let eraCompacto=modoCompacto();
+  const relayout=()=>{
     encaixarPalco();
-    if(tvAberta) encaixarTV();
-    atualizarPII();
-  },250));
+    if(tvAberta){ renderTV(); encaixarTV(); }
+    /* cruzou o limite de 980px (girou o celular, redimensionou): a prévia
+       presa recomeça do estado normal */
+    if(modoCompacto()!==eraCompacto){ eraCompacto=modoCompacto(); piiOff(); }
+    aplicarPreviaH();
+    aplicarAspecto();
+    if(piiAtivo) encaixarPalco();
+    requestAnimationFrame(atualizarPII);
+  };
+  window.addEventListener('resize',relayout);
+  /* girou o celular/tablet: reencaixa o palco sem bagunçar as camadas */
+  window.addEventListener('orientationchange',()=>setTimeout(relayout,250));
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ encaixarPalco(); atualizarCenaUI(); });
   registrarServiceWorker();
   atualizarBtnNuvem();
   iniciarSupabase();

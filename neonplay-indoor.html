@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Poppins:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800;900&family=Oswald:wght@400;600;700&family=Archivo+Black&family=Roboto+Condensed:wght@400;700&family=Anton&family=Bebas+Neue&family=Playfair+Display:wght@700;800&family=Merriweather:wght@400;700;900&family=Dancing+Script:wght@700&family=Pacifico&family=Lobster&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Poppins:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800;900&family=Oswald:wght@400;600;700&family=Archivo+Black&family=Roboto+Condensed:wght@400;700&family=Anton&family=Bebas+Neue&family=Playfair+Display:wght@700;800&family=Merriweather:wght@400;700;900&family=Dancing+Script:wght@700&family=Pacifico&family=Lobster&family=Bangers&family=Luckiest+Guy&family=Bungee&family=Righteous&family=Titan+One&family=Permanent+Marker&family=Kaushan+Script&family=Satisfy&family=Orbitron:wght@500;800&family=Russo+One&family=Fredoka:wght@500;700&family=Monoton&family=Black+Ops+One&family=Barlow+Condensed:wght@400;700&family=Exo+2:wght@500;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -59,33 +59,94 @@ button{font-family:inherit}
 
 /* conteúdo dentro das camadas */
 .tv-texto{width:100%;height:100%;display:flex;align-items:center;line-height:1.08;padding:1% 2%;white-space:pre-wrap;word-break:break-word}
-.tv-letreiro{width:100%;height:100%;display:flex;align-items:center;overflow:hidden}
+.txt-corpo{min-width:0;max-width:100%}
+.tv-letreiro{width:100%;height:100%;display:flex;align-items:center;overflow:hidden;position:relative}
+.lt-rolagem{flex:1;min-width:0;height:100%;display:flex;align-items:center;overflow:hidden}
 .lt-faixa{display:flex;white-space:nowrap;will-change:transform}
 .lt-item{padding-right:70px;font-weight:700;letter-spacing:1px}
 @keyframes ltEsq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes ltDir{from{transform:translateX(-50%)}to{transform:translateX(0)}}
-/* animações das letras do letreiro */
+/* animações das letras (servem ao letreiro E ao texto) */
 @keyframes ltNeonPulse{0%,100%{text-shadow:0 0 4px rgba(255,255,255,.9),0 0 14px currentColor,0 0 34px currentColor}50%{text-shadow:0 0 2px rgba(255,255,255,.55),0 0 7px currentColor,0 0 16px currentColor}}
 @keyframes ltPiscar{0%,54%,100%{opacity:1}58%,88%{opacity:.22}}
 @keyframes ltBrilhoMove{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @keyframes ltDancar{0%{filter:hue-rotate(0deg) saturate(1.3)}100%{filter:hue-rotate(360deg) saturate(1.3)}}
+@keyframes ltOnda{0%,100%{transform:translateY(0)}50%{transform:translateY(-.22em)}}
+@keyframes ltPulo{0%,100%{transform:translateY(0) scale(1,1)}28%{transform:translateY(0) scale(1.12,.84)}46%{transform:translateY(-.42em) scale(.94,1.1)}62%{transform:translateY(0) scale(1.08,.88)}74%{transform:translateY(-.12em) scale(1)}84%{transform:translateY(0) scale(1.04,.95)}}
+@keyframes ltGira{0%{transform:rotate(0)}28%{transform:rotate(360deg)}100%{transform:rotate(360deg)}}
+@keyframes ltElastico{0%,100%{transform:scale(1,1)}30%{transform:scale(1.24,.8)}60%{transform:scale(.86,1.14)}}
+@keyframes ltBatida{0%,100%{transform:scale(1)}12%{transform:scale(1.14)}24%{transform:scale(1)}36%{transform:scale(1.09)}48%{transform:scale(1)}}
+@keyframes ltGlitch{0%,86%,100%{transform:none;text-shadow:none}88%{transform:translate(-.07em,.05em);text-shadow:.09em 0 #ff2d95,-.09em 0 #22d3ee}93%{transform:translate(.07em,-.05em);text-shadow:-.09em 0 #ff2d95,.09em 0 #22d3ee}97%{transform:translate(-.03em,0);text-shadow:.05em 0 #22d3ee}}
 .lt-efeito-neon{animation:ltNeonPulse 1.7s ease-in-out infinite}
 .lt-efeito-piscar{animation:ltPiscar 1.5s steps(1,end) infinite}
-.lt-efeito-brilho{background:linear-gradient(100deg,var(--ltc,#FFC98A) 35%,#fff 50%,var(--ltc,#FFC98A) 65%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ltBrilhoMove 2.6s linear infinite}
+.lt-efeito-brilho{background:linear-gradient(100deg,var(--ltc,#FFC98A) 35%,#fff 50%,var(--ltc,#FFC98A) 65%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none!important;animation:ltBrilhoMove 2.6s linear infinite}
 .lt-efeito-cores{animation:ltDancar 3s linear infinite}
+/* efeitos letra a letra: cada letra é um .lt-letra com um pequeno atraso
+   em cascata (o atraso vem no style, calculado no runtime) */
+.lt-letra{display:inline-block;white-space:pre;transform-origin:50% 72%}
+.lt-efeito-onda .lt-letra{animation:ltOnda 1.5s ease-in-out infinite}
+.lt-efeito-pulos .lt-letra{animation:ltPulo 1.5s ease-in-out infinite}
+.lt-efeito-gira .lt-letra{animation:ltGira 2.4s cubic-bezier(.5,0,.3,1) infinite}
+.lt-efeito-elastico .lt-letra{animation:ltElastico 1.4s ease-in-out infinite}
+.lt-efeito-batida{display:inline-block;animation:ltBatida 1.3s ease-in-out infinite}
+.lt-efeito-glitch{display:inline-block;animation:ltGlitch 2.8s steps(1,end) infinite}
+/* máquina de escrever: o runtime acende as letras uma a uma (.dt-on) */
+.lt-efeito-digitar .lt-letra{opacity:0}
+.lt-efeito-digitar .lt-letra.dt-on{opacity:1}
+
+/* painel de LED (pontos): máscara de bolinhas por cima do texto + brilho */
+.led-pontos .lt-item{text-shadow:0 0 5px currentColor,0 0 12px currentColor}
+.led-pontos::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+  background-image:radial-gradient(circle,rgba(255,255,255,.09) 0 30%,transparent 34%);
+  background-size:var(--lt-ponto,4px) var(--lt-ponto,4px)}
+.led-pontos::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+  background-image:radial-gradient(circle,transparent 0 33%,#000 36%);
+  background-size:var(--lt-ponto,4px) var(--lt-ponto,4px)}
+/* selo fixo à esquerda (ex.: "PARTIDAS") com o texto rolando ao lado */
+.lt-rotulo{flex:none;align-self:stretch;display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:0 .9em;font-weight:800;letter-spacing:.04em;white-space:nowrap;line-height:1.05;z-index:4;
+  border-right:.14em solid rgba(0,0,0,.22)}
+
+/* relógio — modelos */
 .tv-relogio{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:2%}
 .rel-hora{font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .rel-data{opacity:.85;font-weight:600;line-height:1.2;text-align:center}
+.tv-relogio.rel-compacto{flex-direction:row;flex-wrap:wrap;gap:.45em}
+.tv-relogio.rel-analogico{flex-direction:row;flex-wrap:wrap;gap:.35em}
+.rel-lado{display:flex;flex-direction:column;align-items:center;gap:.15em;min-width:0}
+.rel-svg{flex:none;aspect-ratio:1;max-width:100%}
+.rel-flip{display:flex;align-items:center;gap:.12em;line-height:1}
+.rel-fd{display:inline-grid;place-items:center;min-width:.66em;padding:.07em .1em;border-radius:.12em;position:relative;
+  color:#f5f7ff;line-height:1.22;font-variant-numeric:tabular-nums;
+  background:linear-gradient(#2f3546 0 49.6%,#161a24 49.6% 50.4%,#242a38 50.4% 100%);
+  box-shadow:inset 0 -1px 0 rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.45)}
+.rel-fd::after{content:"";position:absolute;left:6%;right:6%;top:50%;height:1px;background:rgba(0,0,0,.6)}
+.rel-sep{opacity:.9;transform:translateY(-.07em);font-weight:800}
+.rel-moldura{display:inline-flex;align-items:center;justify-content:center;padding:.14em .5em;border-radius:.35em;
+  border:.055em solid currentColor;background:rgba(0,0,0,.35);
+  box-shadow:0 0 .18em currentColor,inset 0 0 .22em currentColor}
+.rel-moldura .rel-hora{text-shadow:0 0 5px rgba(255,255,255,.8),0 0 16px currentColor,0 0 34px currentColor}
+
+/* clima — modelos */
 .tv-clima{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:3% 4%}
 .cl-atual{display:flex;align-items:center;gap:14px}
 .cl-emoji{font-size:2em;line-height:1}
 .cl-info{display:flex;flex-direction:column;gap:2px}
 .cl-temp{font-weight:800;line-height:1}
 .cl-sens,.cl-cid{opacity:.85;font-weight:600}
-.cl-dias{display:flex;gap:10px;flex-wrap:wrap}
+.cl-dias{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .cl-dia{display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(255,255,255,.08);border-radius:12px;padding:8px 10px;font-weight:700}
+.cl-dia.hoje{outline:2px solid currentColor}
 .cl-dia em{font-style:normal;font-size:1.35em;line-height:1}
 .cl-dia span{font-size:.62em;opacity:.85;white-space:nowrap}
+.cl-gigante{display:flex;align-items:center;justify-content:center;gap:.18em;line-height:1}
+.cl-gigante .cl-emoji{font-size:1.5em}
+.cl-num{font-weight:900;line-height:.95;font-size:2.7em;letter-spacing:-.04em}
+.cl-desc{text-align:center;font-weight:600;opacity:.92;line-height:1.25}
+.cl-barra{display:flex;align-items:center;justify-content:center;gap:.55em;white-space:nowrap;font-weight:700;overflow:hidden}
+.cl-barra .cl-emoji{font-size:1.3em}
+.cl-sep{opacity:.4}
+
 .tv-qr{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6%;text-align:center;padding:4%;min-height:0}
 .tv-qr img{height:74%;aspect-ratio:1;width:auto;max-width:100%;object-fit:contain;border-radius:8px;background:#fff}
 .tv-qr .qr-leg{font-weight:700;line-height:1.2;overflow:hidden}
@@ -107,6 +168,7 @@ button{font-family:inherit}
 @keyframes toastIn{from{opacity:0;transform:translateY(8px)}}
 </style>
 
+
 <title>NeonPlay — Indoor (TV)</title>
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="neonplay-indoor.manifest">
@@ -114,23 +176,27 @@ button{font-family:inherit}
 html,body{overflow:hidden;background:#000}
 body{overscroll-behavior:none}
 .in-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
-.in-palco{position:relative;overflow:hidden;flex:none}
-.in-ctrl{position:fixed;top:10px;right:10px;display:flex;gap:8px;z-index:50;align-items:center;transition:opacity .5s}
+.in-palco{position:relative;overflow:hidden;flex:none;background:#000}
+.in-ctrl{position:fixed;top:10px;right:10px;display:flex;gap:8px;z-index:50;align-items:center;justify-content:flex-end;
+  flex-wrap:wrap;max-width:calc(100vw - 20px);transition:opacity .5s}
 .in-ctrl .btn{background:rgba(255,255,255,.09);backdrop-filter:blur(8px)}
+.in-ctrl .btn:disabled{opacity:.4}
 body.sem-mouse{cursor:none}
 body.sem-mouse .in-ctrl{opacity:0;pointer-events:none}
 .in-status{font-size:11px;padding:5px 10px}
 .in-marca{position:fixed;left:12px;bottom:10px;z-index:50;display:flex;align-items:center;gap:7px;
   font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.55);
-  transition:opacity .5s;user-select:none}
+  transition:opacity .5s;user-select:none;white-space:nowrap}
 body.sem-mouse .in-marca{opacity:.35}
 .in-marca svg{width:12px;height:12px;color:rgba(109,94,252,.6)}
-/* celular em pé: conteúdo girado para paisagem + aviso para virar o aparelho */
+/* aviso do topo: "vire o celular" (cena horizontal no aparelho em pé) fica
+   sempre visível; a dica do giro some junto com os controles */
 .in-gire{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;
   padding:8px 14px;border-radius:999px;background:rgba(7,10,22,.85);backdrop-filter:blur(8px);border:1px solid rgba(255,180,84,.4);
-  font-size:12px;font-weight:700;color:#ffd9a0;white-space:nowrap;max-width:94vw}
-body.em-pe .in-gire{display:flex}
-#inTelas{display:flex;gap:6px;flex-wrap:wrap;max-width:72vw}
+  font-size:12px;font-weight:700;color:#ffd9a0;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+body.mostra-gire .in-gire{display:flex}
+body.sem-mouse.gire-dica .in-gire{display:none}
+#inTelas{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:72vw}
 #inTelas .btn{background:rgba(255,255,255,.09);backdrop-filter:blur(8px);font-size:12px}
 #inTelas .btn.ativa-tela{background:linear-gradient(135deg,#6d5efc,#22d3ee);border-color:transparent;color:#fff}
 </style>
@@ -146,9 +212,11 @@ body.em-pe .in-gire{display:flex}
 <div class="in-ctrl" id="inCtrl">
   <span class="pilula in-status" id="inStatus"><i></i>Indoor</span>
   <span id="inTelas"></span>
+  <button class="btn" id="inOrient" title="Formato da programação">▭ Horizontal</button>
+  <button class="btn" id="btnInGiro" title="Sentido do giro">↻ Giro: horário</button>
   <button class="btn" id="btnInCheia">⛶ Tela cheia</button>
 </div>
-<div class="in-gire" id="inGire">🔄 Vire o celular — a TV é na horizontal</div>
+<div class="in-gire" id="inGire">🔄 Vire o celular — esta programação é na horizontal</div>
 <div id="toasts"></div>
 <script>
 'use strict';
@@ -171,6 +239,14 @@ let S=null, selId=null, editavel=false, tvAberta=false, arrasto=null, apagada=nu
 let timerAutoTrava=null, limpezas=[];
 
 function limparLimpezas(){ limpezas.forEach(f=>{try{f();}catch(e){}}); limpezas=[]; }
+
+/* timers presos a um elemento (efeito "máquina de escrever"): precisam
+   ser parados quando o elemento sai da tela, senão ficam rodando soltos */
+function pararAnim(el){
+  if(!el||!el._npTimers) return;
+  el._npTimers.forEach(t=>clearInterval(t));
+  el._npTimers=null;
+}
 
 function demoCamadas(){
   const L=(nome,tipo,x,y,w,h,conteudo={},o={})=>({id:uid(),nome,tipo,x,y,w,h,
@@ -195,17 +271,24 @@ function carregar(){
   return migrarDados({v:1, orientacao:'horizontal', fundo:'#05070f', camadas:demoCamadas()});
 }
 
-/* dados salvos antes dos recursos novos ganham os campos novos
-   (efeito de animação do letreiro; lista de vídeos da camada) */
+/* dados salvos antes dos recursos novos ganham os campos novos */
 function migrarDados(j){
+  if(!j||typeof j!=='object') return j;
+  if(!GIROS.includes(j.giro)) j.giro='horario';
   (j.camadas||[]).forEach(c=>{
-    if(c.tipo==='letreiro' && c.conteudo && !c.conteudo.efeito) c.conteudo.efeito='nenhuma';
-    if(c.tipo==='video' && c.conteudo && c.conteudo.url && !Array.isArray(c.conteudo.videos)) c.conteudo.videos=[c.conteudo.url];
+    if(!c.conteudo||typeof c.conteudo!=='object') c.conteudo={};
+    const k=c.conteudo;
+    if(c.tipo==='letreiro'&&!k.efeito) k.efeito='nenhuma';
+    if(c.tipo==='letreiro'&&!k.estilo) k.estilo='classico';
+    if(c.tipo==='video' && k.url && !Array.isArray(k.videos)) k.videos=[k.url];
+    if(c.tipo==='texto'&&!k.anim) k.anim='nenhuma';
+    if(c.tipo==='relogio'&&!k.modelo) k.modelo='digital';
+    if(c.tipo==='clima'&&!k.modelo) k.modelo='hoje';
   });
   return j;
 }
 
-/* ---------- favoritas e telas (presets) — armazenamento local ---------- */
+/* ---------- favoritas e cenas (telas prontas) — armazenamento local ---------- */
 const LS_FAV='neonplay_favoritas';
 const LS_TEL='neonplay_telas';
 const LS_TEL_ATIVA='neonplay_tela_ativa';
@@ -229,9 +312,46 @@ function telasGravar(m){
 function telaAtivaLocal(){ try{ return localStorage.getItem(LS_TEL_ATIVA)||''; }catch(e){ return ''; } }
 function telaAtivaGravar(n){ try{ if(n) localStorage.setItem(LS_TEL_ATIVA,n); else localStorage.removeItem(LS_TEL_ATIVA); }catch(e){} }
 
+/* assinatura só do CONTEÚDO das camadas (ordem, geometria e conteúdo).
+   Serve para perceber se uma mudança remota foi só de formato, fundo ou
+   giro — aí não precisa derrubar os vídeos que estão rodando. */
+const chaveCamadas=lista=>JSON.stringify((lista||[]).map(c=>[String(c.id),c.nome||'Camada',c.tipo||'texto',
+  c.visivel!==false,!!c.travada,+c.rot||0,Math.round(c.opac==null?100:c.opac),c.fundo||'transparente',Math.round(c.raio||0),
+  +c.x||0,+c.y||0,+c.w||40,+c.h||20,(c.conteudo&&typeof c.conteudo==='object')?c.conteudo:{}]));
+
+/* ---------- orientação e giro ---------- */
+const GIROS=['horario','antihorario','nenhum'];
+const normOrient=o=>o==='vertical'?'vertical':'horizontal';
+
+/* estado do app a partir de uma cena gravada. O sentido do giro NÃO faz
+   parte da cena: ele é da TV (como ela está pendurada) e é preservado. */
+function cenaEstado(t,giro){
+  return migrarDados({v:1,orientacao:normOrient(t&&t.orientacao),fundo:(t&&t.fundo)||'#05070f',
+    giro:GIROS.includes(giro)?giro:'horario',
+    camadas:JSON.parse(JSON.stringify((t&&t.camadas)||[]))});
+}
+
 /* ---------- dimensões do palco ---------- */
 const stageW=()=>1000;
 const stageH=()=> S.orientacao==='vertical' ? 1778 : 562.5;
+
+/* Como um palco de W×H preenche uma tela de sw×sh. Quando o formato do
+   conteúdo é o oposto da tela, o palco INTEIRO gira 90° (tudo: camadas,
+   letreiros, vídeos — não só a imagem). É o que faz uma TV pendurada de
+   lado mostrar uma cena vertical, ou um celular em pé mostrar a TV 16:9.
+   giro: 'horario' | 'antihorario' | 'nenhum' (só se aplica a cena vertical
+   em tela deitada). vire = mostrar o aviso "vire o celular". */
+function encaixeTela(W,H,sw,sh,giro){
+  const telaEmPe=sh>sw, conteudoEmPe=H>W;
+  let rot=0, vire=false;
+  if(conteudoEmPe){
+    if(!telaEmPe) rot=giro==='antihorario'?-90:(giro==='nenhum'?0:90);
+  } else if(telaEmPe){
+    rot=90; vire=true;
+  }
+  if(rot===0) return {rot:0, s:Math.max(0.05,Math.min(sw/W, sh/H)), vire:false};
+  return {rot, s:Math.max(0.05,Math.min(sw/H, sh/W)), vire};
+}
 
 /* ---------- estilos da camada ---------- */
 function aplicarEstilo(el,cam){
@@ -343,25 +463,84 @@ function montarSequenciaVideos(el,urls,c){
   prepararProximo();
 }
 
+/* ---------- letras animadas (Texto e Letreiro) ---------- */
+const EFEITOS_LETRA=new Set(['onda','pulos','gira','elastico']);
+function classeEfeito(e){ return (e&&e!=='nenhuma')?'lt-efeito-'+e:''; }
+
+/* HTML do texto com uma <span> por letra quando o efeito é letra a letra.
+   Palavras inteiras ficam juntas na quebra de linha (as letras de uma
+   palavra nunca se separam) e as quebras de linha são mantidas. */
+function letrasHtml(txt,efeito){
+  const t=String(txt??'');
+  if(!EFEITOS_LETRA.has(efeito)&&efeito!=='digitar') return esc(t);
+  const n=Array.from(t).length||1;
+  const passo=Math.min(70,Math.round(1400/n));
+  let i=0, html='';
+  t.split(/(\n| )/).forEach(parte=>{
+    if(parte==='\n'){ html+='<br>'; return; }
+    if(parte===' '){ html+=' '; return; }
+    for(const ch of parte){
+      html+=`<span class="lt-letra" style="animation-delay:${i*passo}ms">${esc(ch)}</span>`;
+      i++;
+    }
+  });
+  return html;
+}
+
+/* efeito "máquina de escrever": acende as letras uma a uma, espera e recomeça */
+function animarDigitar(el){
+  const letras=Array.from(el.querySelectorAll('.lt-letra'));
+  if(!letras.length) return;
+  const passo=Math.max(70,Math.min(260,Math.round(5000/letras.length)));
+  const pausa=Math.round(2200/passo);
+  let n=0;
+  const tm=setInterval(()=>{
+    n++;
+    if(n>letras.length+pausa){ n=0; letras.forEach(l=>l.classList.remove('dt-on')); }
+    else if(n<=letras.length) letras[n-1].classList.add('dt-on');
+  },passo);
+  (el._npTimers=el._npTimers||[]).push(tm);
+}
+
 function montarConteudo(cam,el,kiosk){
   const c=cam.conteudo||{};
   switch(cam.tipo){
     case 'texto':{
-      el.innerHTML=`<div class="tv-texto" style="justify-content:${c.al==='esquerda'?'flex-start':c.al==='direita'?'flex-end':'center'};text-align:${c.al||'center'};color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-weight:${c.peso||800};font-size:${c.tamanho||60}px;${c.sombra===false?'':'text-shadow:0 4px 26px rgba(0,0,0,.5);'}">${esc(c.texto)||'Texto'}</div>`;
+      const anim=c.anim||'nenhuma';
+      const al=c.al||'centro';
+      el.innerHTML=`<div class="tv-texto" style="justify-content:${al==='esquerda'?'flex-start':al==='direita'?'flex-end':'center'};text-align:${al};color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-weight:${c.peso||800};font-size:${c.tamanho||60}px;${c.sombra===false?'':'text-shadow:0 4px 26px rgba(0,0,0,.5);'}"><span class="txt-corpo ${classeEfeito(anim)}">${letrasHtml(c.texto||'Texto',anim)}</span></div>`;
+      if(anim==='digitar') animarDigitar(el);
       break;}
     case 'letreiro':{
-      const nomeAnim=c.direcao==='direita'?'ltDir':'ltEsq';
+      const vertical=c.direcao==='sobe'||c.direcao==='desce';
       const vel=Math.max(4,parseFloat(c.velocidade)||16);
-      const efeito={'neon':'lt-efeito-neon','piscar':'lt-efeito-piscar','brilho':'lt-efeito-brilho','cores':'lt-efeito-cores'}[c.efeito]||'';
+      const ef=classeEfeito(c.efeito);
       const tipografia=`font-family:'${esc(c.fonte||'Anton')}',sans-serif;font-size:${c.tamanho||32}px`;
-      const txt=esc(c.texto)||'Letreiro';
-      const item=efeito==='lt-efeito-brilho'
-        ? `<span class="lt-item ${efeito}" style="${tipografia};--ltc:${esc(c.cor||'#FFC98A')}">${txt}</span>`
-        : `<span class="lt-item ${efeito}" style="color:${esc(c.cor||'#FFC98A')};${tipografia}">${txt}</span>`;
+      const dentro=letrasHtml(String(c.texto??'')||'Letreiro',c.efeito);
+      const item=ef==='lt-efeito-brilho'
+        ? `<span class="lt-item ${ef}" style="${tipografia};--ltc:${esc(c.cor||'#FFC98A')}">${dentro}</span>`
+        : `<span class="lt-item ${ef}" style="color:${esc(c.cor||'#FFC98A')};${tipografia}">${dentro}</span>`;
+      let nomeAnim, capa='';
+      if(vertical){
+        /* letreiro em pé (lateral da tela): a faixa inteira gira 90°.
+           leitura 'baixo' (padrão) = lê de baixo para cima, rot -90;
+           leitura 'cima' = lê de cima para baixo, rot +90. Depois escolhe
+           a animação que anda para CIMA ('sobe') ou para BAIXO ('desce'). */
+        const rot=c.leitura==='cima'?90:-90;
+        const sobe=c.direcao==='sobe';
+        nomeAnim=rot===90?(sobe?'ltEsq':'ltDir'):(sobe?'ltDir':'ltEsq');
+        const Wpx=Math.max(40,Math.round(cam.w*stageW()/100));
+        const Hpx=Math.max(40,Math.round(cam.h*stageH()/100));
+        capa=`position:absolute;left:50%;top:50%;width:${Hpx}px;height:${Wpx}px;transform:translate(-50%,-50%) rotate(${rot}deg);`;
+      } else nomeAnim=c.direcao==='direita'?'ltDir':'ltEsq';
       /* texto curto: 4 cópias emendam o vão entre uma passagem e outra;
          o @keyframes anda -50% e o loop fica contínuo (nada de travar) */
-      const copias=(c.texto||'').length<=24?4:2;
-      el.innerHTML=`<div class="tv-letreiro"><div class="lt-faixa" style="animation:${nomeAnim} ${vel}s linear infinite;animation-play-state:running">${item.repeat(copias)}</div></div>`;
+      const copias=String(c.texto||'').length<=24?4:2;
+      /* selo fixo (ex.: "🚌 PARTIDAS") ao lado do texto que rola */
+      const rotulo=(!vertical&&c.rotulo)
+        ? `<span class="lt-rotulo" style="background:${esc(c.rotuloFundo||'#111111')};color:${esc(c.rotuloCor||c.cor||'#FFC98A')};font-family:'${esc(c.fonte||'Anton')}',sans-serif;font-size:${Math.round((c.tamanho||32)*0.56)}px">${esc(c.rotulo)}</span>`
+        : '';
+      el.innerHTML=`<div class="tv-letreiro ${c.estilo==='led'?'led-pontos':''}" style="${capa}">${rotulo}<div class="lt-rolagem"><div class="lt-faixa" style="animation:${nomeAnim} ${vel}s linear infinite;animation-play-state:running">${item.repeat(copias)}</div></div></div>`;
       /* fundo da faixa: a escolha do usuário no letreiro manda.
          "transparente" (faixa transparente) deixa ver o que está atrás */
       if(c.fundo==='transparente'){
@@ -412,7 +591,8 @@ function montarConteudo(cam,el,kiosk){
       montarSequenciaVideos(el,urls,c);
       break;}
     case 'relogio':{
-      el.innerHTML=`<div class="tv-relogio"><span class="rel-hora" data-f24="${c.formato24===false?'0':'1'}" style="color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-size:${c.tamanho||64}px"></span>${c.data!==false?`<span class="rel-data" style="color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-size:${Math.max(14,Math.round((c.tamanho||64)*0.24))}px"></span>`:''}</div>`;
+      el.innerHTML=htmlRelogio(c);
+      tickRelogios();
       break;}
     case 'clima':{
       el.innerHTML=`<div class="tv-clima" style="color:${esc(c.cor||'#FFFFFF')};font-family:'${esc(c.fonte||'Inter')}',sans-serif;font-size:${c.tamanho||30}px">${faseVazia('🌤️ Carregando clima…')}</div>`;
@@ -451,8 +631,9 @@ const CLIMA_MAP={0:['☀️','Céu limpo'],1:['🌤️','Sol predominante'],2:['
   45:['🌫️','Nevoeiro'],48:['🌫️','Nevoeiro'],51:['🌦️','Garoa fraca'],53:['🌦️','Garoa'],55:['🌦️','Garoa forte'],
   61:['🌧️','Chuva fraca'],63:['🌧️','Chuva'],65:['🌧️','Chuva forte'],66:['🌧️','Chuva congelante'],67:['🌧️','Chuva congelante'],
   71:['🌨️','Neve fraca'],73:['🌨️','Neve'],75:['❄️','Neve forte'],77:['🌨️','Granizo'],
-  80:['🌦️','Pancadas leves'],81:['🌧️','Pancadas'],82:['⛈️','Pancadas fortes'],85:['🌨️','Neve'],86:['❄️','Neve forte'],
+  301:['🌦️','Pancadas leves'],81:['🌧️','Pancadas'],82:['⛈️','Pancadas fortes'],85:['🌨️','Neve'],86:['❄️','Neve forte'],
   95:['⛈️','Tempestade'],96:['⛈️','Tempestade'],99:['⛈️','Tempestade']};
+const CLIMA_MODELOS=['hoje','grande','dias','barra'];
 const cacheClima=new Map();
 
 async function obterClima(lat,lon,dias){
@@ -471,34 +652,59 @@ function fmtDia(iso){
   try{ return new Intl.DateTimeFormat('pt-BR',{weekday:'short'}).format(new Date(iso+'T12:00:00')).replace('.',''); }
   catch(e){ return ''; }
 }
+const graus=v=>Number.isFinite(v)?Math.round(v)+'°':'—';
 
 async function pincarClima(cam,el){
   const c=cam.conteudo||{};
   const cor=esc(c.cor||'#FFFFFF');
   const tamanho=c.tamanho||30;
-  const compacto=cam.h<20;
-  const nDias=compacto?0:Math.min(c.dias??3, cam.h<30?3:5);
+  const modelo=CLIMA_MODELOS.includes(c.modelo)?c.modelo:'hoje';
+  const pedido=Math.max(0,Math.round(Number(c.dias??3)||0));
+  /* quantos dias cabem sem transbordar depende do modelo e da altura da camada */
+  let nDias;
+  if(modelo==='barra') nDias=Math.min(pedido,4);
+  else if(modelo==='dias') nDias=clamp(pedido||3,1,7);
+  else nDias=cam.h<20?0:Math.min(pedido, cam.h<30?3:5);
   let dados;
-  try{ dados=await obterClima(c.lat,c.lon,c.dias??3); }
+  try{ dados=await obterClima(c.lat,c.lon,Math.max(1,nDias)); }
   catch(e){
     el.innerHTML=`<div class="tv-clima" style="color:${cor};font-size:${tamanho}px">${faseVazia('📡 Clima indisponível agora')}</div>`;
     return;
   }
   const cur=dados.current||{};
   const em=CLIMA_MAP[cur.weather_code]||['🌡️','—'];
-  let html=`<div class="cl-atual">
-    <span class="cl-emoji">${em[0]}</span>
-    <div class="cl-info">
-      <span class="cl-temp" style="font-size:1.5em">${Math.round(cur.temperature_2m)}°C ${em[1]}</span>
-      ${c.sensacao!==false&&cur.apparent_temperature!=null?`<span class="cl-sens">Sensação ${Math.round(cur.apparent_temperature)}°C</span>`:''}
-      ${c.cidade?`<span class="cl-cid">📍 ${esc(c.cidade)}</span>`:''}
-    </div></div>`;
+  const temp=graus(cur.temperature_2m);
+  const sens=(c.sensacao!==false&&cur.apparent_temperature!=null)?`Sensação ${graus(cur.apparent_temperature)}`:'';
+  const cid=c.cidade?`📍 ${esc(c.cidade)}`:'';
   const daily=dados.daily||{};
-  if(nDias>0&&daily.time&&daily.time.length){
-    html+='<div class="cl-dias">'+daily.time.slice(0,nDias).map((d,i)=>{
-      const em2=CLIMA_MAP[daily.weather_code[i]]||['🌡️',''];
-      return `<div class="cl-dia"><span>${fmtDia(d)}</span><em>${em2[0]}</em><span>${Math.round(daily.temperature_2m_max[i])}° ${Math.round(daily.temperature_2m_min[i])}°</span></div>`;
-    }).join('')+'</div>';
+  const temMax=daily.temperature_2m_max||[], temMin=daily.temperature_2m_min||[];
+  const dias=(daily.time||[]).slice(0,nDias);
+  const cards=dias.map((d,i)=>{
+    const e2=CLIMA_MAP[daily.weather_code[i]]||['🌡️',''];
+    return `<div class="cl-dia${i===0&&modelo==='dias'?' hoje':''}"><span>${i===0&&modelo==='dias'?'Hoje':fmtDia(d)}</span><em>${e2[0]}</em><span>${graus(temMax[i])} ${graus(temMin[i])}</span></div>`;
+  }).join('');
+  let html='';
+  if(modelo==='grande'){
+    html=`<div class="cl-gigante"><span class="cl-emoji">${em[0]}</span><span class="cl-num">${temp}</span></div>`+
+      `<div class="cl-desc">${em[1]}${sens?' · '+sens:''}${cid?' · '+cid:''}</div>`+
+      (cards?`<div class="cl-dias">${cards}</div>`:'');
+  } else if(modelo==='dias'){
+    html=`<div class="cl-desc" style="font-size:1.15em">${em[0]} ${temp} ${em[1]}</div><div class="cl-dias">${cards}</div>`;
+  } else if(modelo==='barra'){
+    const itens=[`<span>${em[0]} <b>${temp}</b> ${em[1]}</span>`].concat(dias.map((d,i)=>{
+      const e2=CLIMA_MAP[daily.weather_code[i]]||['🌡️',''];
+      return `<span>${fmtDia(d)} ${e2[0]} <b>${graus(temMax[i])}</b>/${graus(temMin[i])}</span>`;
+    }));
+    html=`<div class="cl-barra">${itens.join('<span class="cl-sep">·</span>')}</div>`;
+  } else {
+    html=`<div class="cl-atual">
+      <span class="cl-emoji">${em[0]}</span>
+      <div class="cl-info">
+        <span class="cl-temp" style="font-size:1.5em">${temp} ${em[1]}</span>
+        ${sens?`<span class="cl-sens">${sens}</span>`:''}
+        ${cid?`<span class="cl-cid">${cid}</span>`:''}
+      </div></div>`+
+      (cards?`<div class="cl-dias">${cards}</div>`:'');
   }
   el.innerHTML=`<div class="tv-clima" style="color:${cor};font-size:${tamanho}px">${html}</div>`;
 }
@@ -527,15 +733,81 @@ function youtubeId(url){
   return m?m[1]:'';
 }
 
-/* ---------- relógio ---------- */
+/* ---------- relógio (vários modelos) ---------- */
+function htmlRelogio(c){
+  const cor=esc(c.cor||'#FFFFFF');
+  const base=`color:${cor};font-family:'${esc(c.fonte||'Inter')}',sans-serif`;
+  const tam=Number(c.tamanho)||64;
+  const seg=c.segundos===true;
+  const f24=c.formato24===false?'0':'1';
+  const m=['digital','flip','analogico','neon','compacto'].includes(c.modelo)?c.modelo:'digital';
+  const dataHtml=c.data!==false
+    ? `<span class="rel-data ${m==='compacto'?'rel-data-c':''}" style="${base};font-size:${Math.max(14,Math.round(tam*0.24))}px"></span>`
+    : '';
+  const hora=(px,extra)=>`<span class="rel-hora" data-f24="${f24}" data-s="${seg?'1':'0'}" style="${base};font-size:${Math.round(px)}px;${extra||''}"></span>`;
+  if(m==='analogico'){
+    let marcas='';
+    for(let i=0;i<12;i++){
+      const grosso=i%3===0;
+      marcas+=`<line x1="60" y1="${grosso?7:9}" x2="60" y2="${grosso?15:13}" transform="rotate(${i*30} 60 60)"/>`;
+    }
+    return `<div class="tv-relogio rel-analogico">
+      <svg class="rel-svg" viewBox="0 0 120 120" style="color:${cor};height:${Math.round(tam*1.9)}px" aria-hidden="true">
+        <circle cx="60" cy="60" r="57" fill="rgba(0,0,0,.32)" stroke="currentColor" stroke-width="3"/>
+        <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round">${marcas}</g>
+        <line class="rel-ph" x1="60" y1="62" x2="60" y2="32" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/>
+        <line class="rel-pm" x1="60" y1="64" x2="60" y2="15" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+        <line class="rel-ps" x1="60" y1="70" x2="60" y2="11" stroke="#ff5470" stroke-width="1.3"/>
+        <circle cx="60" cy="60" r="2.8" fill="currentColor"/>
+      </svg>
+      <div class="rel-lado">${c.digital===false?'':hora(tam*0.62)}${dataHtml}</div></div>`;
+  }
+  if(m==='flip'){
+    const fd=k=>`<span class="rel-fd" data-fd="${k}">8</span>`;
+    return `<div class="tv-relogio">
+      <div class="rel-flip" style="${base};font-size:${tam}px">${fd('h1')}${fd('h2')}<span class="rel-sep">:</span>${fd('m1')}${fd('m2')}${seg?`<span class="rel-sep">:</span>${fd('s1')}${fd('s2')}`:''}</div>
+      ${dataHtml}</div>`;
+  }
+  if(m==='compacto'){
+    return `<div class="tv-relogio rel-compacto" style="${base}">${hora(tam*0.72)}${dataHtml}</div>`;
+  }
+  if(m==='neon'){
+    return `<div class="tv-relogio"><div class="rel-moldura" style="color:${cor}">${hora(tam)}</div>${dataHtml}</div>`;
+  }
+  return `<div class="tv-relogio">${hora(tam)}${dataHtml}</div>`;
+}
+
 function tickRelogios(){
   const d=new Date();
+  const h=d.getHours(), m=d.getMinutes(), s=d.getSeconds();
   $$('.rel-hora').forEach(el=>{
-    el.textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',hour12:el.dataset.f24!=='1'});
+    const comSeg=el.dataset.s==='1';
+    el.textContent=d.toLocaleTimeString('pt-BR',comSeg
+      ?{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:el.dataset.f24!=='1'}
+      :{hour:'2-digit',minute:'2-digit',hour12:el.dataset.f24!=='1'});
   });
   $$('.rel-data').forEach(el=>{
-    el.textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+    el.textContent=el.classList.contains('rel-data-c')
+      ? d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'})
+      : d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
   });
+  /* painel estilo aeroporto: cada dígito é uma "pastilha" (data-fd) */
+  const fd=$$('.rel-fd');
+  if(fd.length){
+    const hh=String(h).padStart(2,'0'), mm=String(m).padStart(2,'0'), ss=String(s).padStart(2,'0');
+    const vals={h1:hh[0],h2:hh[1],m1:mm[0],m2:mm[1],s1:ss[0],s2:ss[1]};
+    fd.forEach(el=>{ const v=vals[el.dataset.fd]||''; if(el.textContent!==v) el.textContent=v; });
+  }
+  const relogios=$$('.rel-svg');
+  if(relogios.length){
+    const dh=(h%12)*30+m*0.5+s/120, dm=m*6+s*0.1, ds=s*6;
+    relogios.forEach(svg=>{
+      const ph=svg.querySelector('.rel-ph'), pm=svg.querySelector('.rel-pm'), ps=svg.querySelector('.rel-ps');
+      if(ph) ph.setAttribute('transform',`rotate(${dh} 60 60)`);
+      if(pm) pm.setAttribute('transform',`rotate(${dm} 60 60)`);
+      if(ps) ps.setAttribute('transform',`rotate(${ds} 60 60)`);
+    });
+  }
 }
 
 /* ---------- toast ---------- */
@@ -568,6 +840,9 @@ let supaCred={url:'',key:''};
 let supaCli=null;
 let nuvemOk=false, nuvemEstado='local', tmNuvem=null, nuvemEnviando=false, nuvemPendente=false;
 let idsEnviadas=[], ultimaChaveRemota=null, tmPollNuvem=null;
+let ultimoRemoto=null;          /* último estado lido da nuvem (a TV usa para "voltar ao editor") */
+let giroAvisado=false;          /* aviso único quando o projeto ainda não tem a coluna "giro" */
+let nuvemSemPendencias=true;    /* o último envio deste painel deu certo? */
 
 function modoPainel(){ return window.NP_MODO!=='indoor'; }
 
@@ -653,6 +928,8 @@ function traduzErroSupa(erro){
     return erroNuvem('O Supabase recusou essa chave ('+(codigo||'401')+'). Use a chave "sb_publishable_…" (Settings → API keys) — ou a anon public — e confira se copiou inteira, sem espaços.');
   if(/permission denied|row-level security|42501/i.test(tudo))
     return erroNuvem('O Supabase bloqueou a operação pelas regras (RLS) — rode o supabase-neonplay.sql completo para criar as políticas.');
+  if(/PGRST204|Could not find the column/i.test(tudo))
+    return erroNuvem('Falta uma coluna nova no banco deste projeto — rode o supabase-neonplay.sql de novo no SQL Editor (pode rodar por cima: nada do que já existe é apagado).');
   return erroNuvem('O Supabase respondeu: '+(codigo?codigo+' — ':'')+msg);
 }
 
@@ -688,9 +965,29 @@ async function nuvemCarregar(){
   return {cfg:cfgR.data||null, camadas:camR.data||[]};
 }
 
+/* atualiza só a configuração (formato, giro, cena no ar) sem reenviar as
+   camadas — usado pela TV e pelo botão "Na TV" do painel. Bate
+   atualizado_em para os outros dispositivos perceberem a mudança. */
+async function nuvemAtualizarConfig(parcial,semBater){
+  if(!supaCli) await criarClienteSupa();
+  const corpo=Object.assign({},semBater?{}:{atualizado_em:new Date().toISOString()},parcial);
+  const r=await supaCli.from('neon_config').update(corpo).eq('id',1);
+  if(r.error) throw traduzErroSupa(r.error);
+}
+
 async function nuvemSalvar(){
   const iso=new Date().toISOString();
-  const r1=await supaCli.from('neon_config').upsert({id:1,orientacao:S.orientacao,fundo:S.fundo,atualizado_em:iso});
+  /* O sentido do giro vai junto; se o projeto ainda não tem a coluna "giro"
+     (SQL antigo), tenta de novo sem ela — o resto da sincronização continua
+     funcionando e o painel avisa para rodar o SQL de novo. */
+  let r1=await supaCli.from('neon_config').upsert({id:1,orientacao:S.orientacao,fundo:S.fundo,giro:S.giro||'horario',atualizado_em:iso});
+  if(r1.error&&/PGRST204|column/i.test(String(r1.error.code||'')+' '+String(r1.error.message||''))){
+    r1=await supaCli.from('neon_config').upsert({id:1,orientacao:S.orientacao,fundo:S.fundo,atualizado_em:iso});
+    if(!r1.error&&!giroAvisado){
+      giroAvisado=true;
+      if(modoPainel()) aviso('ℹ️ Para sincronizar o sentido do giro nas TVs, rode o supabase-neonplay.sql de novo no SQL Editor (pode rodar por cima, nada é apagado).',undefined,undefined,9000);
+    }
+  }
   if(r1.error) throw traduzErroSupa(r1.error);
   const linhas=S.camadas.map((c,i)=>({
     id:c.id, nome:c.nome||'Camada', tipo:c.tipo||'texto',
@@ -716,15 +1013,16 @@ function sincNuvem(){
   clearTimeout(tmNuvem);
   tmNuvem=setTimeout(async()=>{
     if(nuvemEnviando){ nuvemPendente=true; return; }
-    nuvemEnviando=true;
-    atualizarPillNuvem('enviando');
-    try{
-      await nuvemSalvar();
-      ultimaChaveRemota=null;   /* força re-sincronia da assinatura no próximo ciclo */
-      atualizarPillNuvem('ok');
-    }
-    catch(e){ atualizarPillNuvem('erro'); aviso('⚠️ '+msgErroNuvem(e)+' A alteração continua salva neste dispositivo.'); }
-    nuvemEnviando=false;
+  nuvemSemPendencias=false;
+  nuvemEnviando=true;
+  atualizarPillNuvem('enviando');
+  try{
+    await nuvemSalvar();
+    nuvemSemPendencias=true;
+    atualizarPillNuvem('ok');
+  }
+  catch(e){ atualizarPillNuvem('erro'); aviso('⚠️ '+msgErroNuvem(e)+' A alteração continua salva neste dispositivo.'); }
+  nuvemEnviando=false;
     if(nuvemPendente){ nuvemPendente=false; sincNuvem(); }
   },600);
 }
@@ -749,18 +1047,60 @@ function chaveEstadoNuvem(cfg,camadas){
   return JSON.stringify({c:(cfg||{}).atualizado_em||'', m:(camadas||[]).map(c=>String(c.id)+':'+String(c.atualizado_em||''))});
 }
 
-/* aplica os dados remotos no app atual (gancho definido em cada app) */
-function aplicarRemoto(remoto){
-  S={v:1,
-    orientacao:remoto.cfg&&remoto.cfg.orientacao==='vertical'?'vertical':'horizontal',
-    fundo:remoto.cfg&&remoto.cfg.fundo?remoto.cfg.fundo:'#05070f',
-    camadas:remoto.camadas.map(linhaParaCamada)};
-  if(typeof migrarDados==='function') migrarDados(S);   /* dados antigos ganham campos novos */
-  ultimaChaveRemota=chaveEstadoNuvem(remoto.cfg,remoto.camadas);
-  aplicarEstadoRemoto();
+/* estado do app a partir do que veio da nuvem */
+function estadoDeRemoto(remoto){
+  const cfg=(remoto&&remoto.cfg)||{};
+  return migrarDados({v:1,
+    orientacao:cfg.orientacao==='vertical'?'vertical':'horizontal',
+    fundo:cfg.fundo?cfg.fundo:'#05070f',
+    giro:GIROS.includes(cfg.giro)?cfg.giro:'horario',
+    camadas:(remoto.camadas||[]).map(linhaParaCamada)});
 }
 
-/* POLL do indoor: acompanha o painel a cada 6 s (e as telas prontas) */
+/* aplica os dados remotos no app atual (gancho definido em cada app).
+   leve = as camadas são as mesmas (mudou só formato, fundo ou giro): o app
+   reaproveita o que já está na tela em vez de re-renderizar tudo. */
+function aplicarRemoto(remoto){
+  const novo=estadoDeRemoto(remoto);
+  const leve=!!S&&S.orientacao===novo.orientacao&&chaveCamadas(S.camadas)===chaveCamadas(novo.camadas);
+  S=novo;
+  ultimaChaveRemota=chaveEstadoNuvem(remoto.cfg,remoto.camadas);
+  ultimoRemoto=remoto;
+  aplicarEstadoRemoto(leve);
+}
+
+/* PAINEL: quando a aba volta a ter foco, confere se outro dispositivo
+   (uma TV ou outro painel) mudou a programação. Só puxa se este painel não
+   tem nada próprio esperando envio — para nunca perder edição local. */
+async function reSincronizarAoVoltar(){
+  if(!nuvemOk||!modoPainel()||!supaCli||!nuvemSemPendencias) return;
+  if(tmNuvem||nuvemEnviando||nuvemPendente) return;
+  try{
+    const r=await nuvemCarregar();
+    if(tmNuvem||nuvemEnviando||nuvemPendente) return;      /* mudou algo aqui no meio do caminho */
+    const novo=estadoDeRemoto(r);
+    const emDia=S
+      &&chaveCamadas(S.camadas)===chaveCamadas(novo.camadas)
+      &&S.orientacao===novo.orientacao
+      &&String(S.giro||'horario')===String(novo.giro||'horario')
+      &&(S.fundo||'#05070f')===(novo.fundo||'#05070f');
+    if(emDia){
+      /* conteúdo igual, mas a cena marcada "no ar" pode ter mudado */
+      if(cenaRemota(r)!==String(telaAtivaNuvem||'')){
+        telaAtivaNuvem=cenaRemota(r);
+        if(typeof aoCenaNoArMudou==='function') aoCenaNoArMudou();
+      }
+      return;
+    }
+    aplicarRemoto(r);
+    telaAtivaNuvem=cenaRemota(r);
+    if(typeof aoCenaNoArMudou==='function') aoCenaNoArMudou();
+    aviso('☁️ Programação atualizada — outra tela (painel ou TV) fez uma alteração.');
+  }catch(e){ /* rede instável: mantém o que está na tela */ }
+}
+const cenaRemota=r=>(r&&r.cfg)?String(r.cfg.tela_ativa||''):'';
+
+/* POLL do indoor: acompanha o painel a cada 6 s (e as cenas prontas) */
 let telaAtivaNuvem=null;
 function iniciarPollNuvem(){
   if(tmPollNuvem) return;
@@ -768,14 +1108,18 @@ function iniciarPollNuvem(){
     if(!nuvemOk) return;
     try{
       const r=await nuvemCarregar();
+      /* primeiro mescla as cenas, depois o estado principal: assim a TV
+         já tem os dados novos da cena que está no ar */
+      const nomes=mesclarTelas(await nuvemTelasCarregar());
       const chave=chaveEstadoNuvem(r.cfg,r.camadas);
       if(chave!==ultimaChaveRemota){ aplicarRemoto(r); }
-      /* telas prontas + tela ativa: troca com 1 clique na TV */
-      const nomes=mesclarTelas(await nuvemTelasCarregar());
+      else ultimoRemoto=r;
       if(typeof aoTelasRemotas==='function') aoTelasRemotas(nomes);
-      if(r.cfg&&r.cfg.tela_ativa&&r.cfg.tela_ativa!==telaAtivaNuvem){
-        telaAtivaNuvem=r.cfg.tela_ativa;
-        if(typeof aoTrocarTelaAtiva==='function') aoTrocarTelaAtiva(r.cfg.tela_ativa);
+      /* cena no ar: '' = a TV acompanha o editor ao vivo */
+      const ativa=r.cfg?String(r.cfg.tela_ativa||''):'';
+      if(ativa!==String(telaAtivaNuvem||'')){
+        telaAtivaNuvem=ativa;
+        if(typeof aoTrocarTelaAtiva==='function') aoTrocarTelaAtiva(ativa);
       }
     }catch(e){ /* rede caiu: mantém o que está na tela e tenta de novo */ }
   },6000);
@@ -793,8 +1137,15 @@ async function conectarNuvem(origem){
   atualizarPillNuvem('verificando');
   try{
     await testarConexao();
-    const remoto=await nuvemCarregar();
+    const [remoto,favs,tels]=await Promise.all([
+      nuvemCarregar(),
+      nuvemFavoritasCarregar().catch(()=>[]),
+      nuvemTelasCarregar().catch(()=>[])
+    ]);
     nuvemOk=true;
+    /* cenas e favoritas entram ANTES do estado principal: se uma cena está
+       no ar, a TV já precisa dela em memória para conseguir exibi-la */
+    try{ mesclarFavoritas(favs); mesclarTelas(tels); }catch(e){ /* segue sem elas */ }
     if(remoto.camadas.length>0||(remoto.cfg&&remoto.cfg.atualizado_em)){
       aplicarRemoto(remoto);
     }else if(modoPainel()){
@@ -802,19 +1153,23 @@ async function conectarNuvem(origem){
     }else{
       /* indoor com projeto vazio: mantém o estado local até o painel salvar */
       ultimaChaveRemota=chaveEstadoNuvem(remoto.cfg,remoto.camadas);
+      ultimoRemoto=remoto;
     }
     idsEnviadas=S.camadas.map(c=>c.id);
+    /* cena marcada "no ar" (vazia = a TV acompanha o editor ao vivo) */
+    telaAtivaNuvem=cenaRemota(remoto);
+    if(!modoPainel()){
+      if(typeof aoTrocarTelaAtiva==='function') aoTrocarTelaAtiva(telaAtivaNuvem);
+      iniciarPollNuvem();
+    }else if(typeof aoCenaNoArMudou==='function') aoCenaNoArMudou();
     atualizarBtnNuvem();
     atualizarPillNuvem('ok');
-    /* favoritas e telas prontas: mescla o que existe na nuvem e sobe as locais */
+    /* favoritas e telas prontas: sobe as locais que ainda não estão lá */
     try{
-      mesclarFavoritas(await nuvemFavoritasCarregar());
       await sincFavoritasAgora();
-      mesclarTelas(await nuvemTelasCarregar());
       await sincTelasAgora();
     }catch(e){ /* segue sem nuvem para favoritas/telas */ }
-    if(!modoPainel()){ iniciarPollNuvem(); }
-    else aviso(origem==='manual'
+    if(modoPainel()) aviso(origem==='manual'
       ?'☁️ Conectado ao Supabase! Agora as alterações sincronizam sozinhas entre painel e TVs.'
       :'☁️ Supabase conectado — painel sincronizado.');
     return {ok:true};
@@ -838,6 +1193,8 @@ function desconectarNuvem(){
   clearTimeout(tmNuvem);
   if(tmPollNuvem){ clearInterval(tmPollNuvem); tmPollNuvem=null; }
   try{ localStorage.removeItem(LS_NP_SUPA); }catch(e){}
+  /* o que estava na tela veio da nuvem: grava no dispositivo antes de sair */
+  if(modoPainel()&&typeof salvar==='function') salvar();
   atualizarBtnNuvem();
   atualizarPillNuvem('local');
   aviso('Desconectado — este dispositivo volta a usar os dados locais (dados mantidos).');
@@ -870,6 +1227,16 @@ function lerHashAcesso(){
 
 function iniciarSupabase(){
   atualizarBtnNuvem();
+  if(modoPainel()){
+    /* PAINEL: ao voltar para a aba, confere se outra tela (TV ou outro
+       painel) mudou a programação, o formato ou o sentido do giro */
+    window.addEventListener('focus',()=>reSincronizarAoVoltar());
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden) reSincronizarAoVoltar(); });
+    /* sem nuvem: painel e TV dividem este navegador (localStorage) */
+    window.addEventListener('storage',e=>{
+      if(e.key===LS&&!nuvemOk&&typeof aoEstadoLocalMudou==='function') aoEstadoLocalMudou();
+    });
+  }
   if(lerHashAcesso()) return;
   carregarCredNuvem();
   if(supaCred.url&&supaCred.key){ conectarNuvem('auto'); }
@@ -1009,18 +1376,29 @@ async function supaUploadArquivo(blob){
 }
 
 /* ================= NeonPlay — APP INDOOR (TV) =================
-   Aparelho de exibição: sem editor, sem botões visíveis.
-   Carrega a tela do Supabase (via link de acesso ou credenciais
-   salvas) e acompanha o painel automaticamente (poll a cada 6 s).
-   Sem Supabase, mostra o que o painel salvou neste navegador.
-   A tela é SEMPRE paisagem 16:9: no celular em pé o conteúdo
-   gira 90° e aparece o aviso “Vire o celular”. */
+   Aparelho de exibição: sem editor; os botões só aparecem para quem tem
+   o mouse. Carrega a programação do Supabase (via link de acesso ou
+   credenciais salvas) e acompanha o painel automaticamente (poll a cada
+   6 s). Sem Supabase, mostra o que o painel salvou neste navegador.
+
+   Formato: a cena horizontal (16:9) ou vertical (9:16) ocupa a tela
+   inteira. Quando a tela está no formato oposto ao da cena, o palco
+   INTEIRO gira 90° — camadas, vídeos e letreiros juntos — no sentido
+   escolhido (giro: horário, anti-horário ou desligado). No celular em pé
+   com cena horizontal aparece o aviso “Vire o celular”. */
 
 window.NP_MODO='indoor';
+
+/* cena gravada que está no ar ('' = acompanhando o editor ao vivo) */
+let telaTvAtiva=telaAtivaLocal();
+let cenaNoArEm='';
+let uiRot=0;
+const cenaNoAr=()=> !!(telaTvAtiva&&telasMap()[telaTvAtiva]);
 
 function renderIndoor(){
   limparLimpezas();
   const inn=$('#inInner');
+  Array.from(inn.children).forEach(pararAnim);
   inn.innerHTML='';
   inn.style.background=S.fundo||'#05070f';
   inn.style.width=stageW()+'px';
@@ -1028,90 +1406,265 @@ function renderIndoor(){
   S.camadas.filter(c=>c.visivel!==false).forEach(c=>inn.appendChild(construirCamada(c,true)));
 }
 
-/* ---------- encaixe: paisagem normal / girado no celular em pé ---------- */
+/* ---------- encaixe: a cena preenche a tela, girando tudo se preciso ---------- */
 function encaixarIndoor(){
   const W=stageW(), H=stageH();
   const p=$('#inPalco'), inn=$('#inInner');
-const emPe=window.innerHeight>window.innerWidth;
-  if(emPe){
-    /* celular em pé: gira o palco 90° para a TV 16:9 ocupar a tela toda */
-    const s=Math.max(0.05,Math.min(window.innerWidth/H, window.innerHeight/W));
-    p.style.position='fixed';
-    p.style.left='50%'; p.style.top='50%';
-    p.style.width=W+'px'; p.style.height=H+'px';
-    p.style.transform='translate(-50%,-50%) rotate(90deg)';
-    inn.style.transform=`scale(${s})`;
-  } else {
-    const s=Math.max(0.05,Math.min(window.innerWidth/W, window.innerHeight/H));
-    p.style.position=''; p.style.left=''; p.style.top=''; p.style.transform='';
-    p.style.width=(W*s)+'px';
-    p.style.height=(H*s)+'px';
-    inn.style.transform=`scale(${s})`;
-  }
+  const e=encaixeTela(W,H,window.innerWidth,window.innerHeight,S.giro);
+  p.style.position='fixed';
+  p.style.left='50%'; p.style.top='50%';
+  /* o palco tem o tamanho JÁ ampliado da cena; o conteúdo de dentro cresce
+     a partir do canto (transform-origin: top left) e preenche ele exato */
+  p.style.width=(W*e.s)+'px'; p.style.height=(H*e.s)+'px';
+  p.style.transform='translate(-50%,-50%)'+(e.rot?' rotate('+e.rot+'deg)':'');
+  inn.style.transform='scale('+e.s+')';
+  /* aviso do topo: "vire o celular" fica sempre visível; a dica do giro
+     some junto com os controles */
+  const g=$('#inGire');
+  let txt='', dica=false;
+  if(e.vire) txt='🔄 Vire o celular — esta programação é na horizontal';
+  else if(e.rot===0&&H>W){ txt='Programação vertical numa tela deitada — toque em “Giro” para girar'; dica=true; }
+  document.body.classList.toggle('mostra-gire',!!txt);
+  document.body.classList.toggle('gire-dica',dica);
+  if(g) g.textContent=txt;
+  /* a interface acompanha o giro do palco: numa TV pendurada de lado os
+     botões ficam direitos para quem olha. No "vire o celular" não — o
+     aparelho ainda está na posição normal de uso. */
+  uiRot=e.vire?0:e.rot;
+  situarUiTv(uiRot);
 }
 
-/* gancho do Supabase: dados remotos chegaram */
-function aplicarEstadoRemoto(){
+/* posiciona os blocos da interface (controles, aviso, marca) como se a
+   tela já estivesse no formato da cena. Sem giro, vale o CSS normal. */
+function situarUiTv(rot){
+  const blocos=[$('#inCtrl'),$('#inGire'),$('#inMarca')];
+  const cantos=['tr','tc','bl'];
+  if(!rot){
+    blocos.forEach(el=>{ if(el) el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform=el.style.maxWidth=''; });
+    const cx=$('#inTelas'); if(cx) cx.style.maxWidth='';
+    return;
+  }
+  const sw=window.innerWidth, sh=window.innerHeight;
+  const vw=sh, vh=sw, m=10, r=rot*Math.PI/180;   /* medidas de quem olha a tela */
+  blocos.forEach((el,i)=>{
+    if(!el) return;
+    el.style.maxWidth=(vw-2*m)+'px';
+    const w=el.offsetWidth, h=el.offsetHeight;
+    let x,y;
+    if(cantos[i]==='tr'){ x=vw-m-w/2; y=m+h/2; }
+    else if(cantos[i]==='tc'){ x=vw/2; y=m+h/2; }
+    else { x=m+w/2; y=vh-m-h/2; }
+    const dx=x-vw/2, dy=y-vh/2;
+    el.style.left=(sw/2+dx*Math.cos(r)-dy*Math.sin(r))+'px';
+    el.style.top=(sh/2+dx*Math.sin(r)+dy*Math.cos(r))+'px';
+    el.style.right='auto'; el.style.bottom='auto';
+    el.style.transform='translate(-50%,-50%) rotate('+rot+'deg)';
+  });
+  const cx=$('#inTelas'); if(cx) cx.style.maxWidth=Math.round(vw*0.7)+'px';
+}
+
+/* gancho do Supabase: dados remotos chegaram.
+   leve = as camadas são as mesmas (mudou só fundo ou giro) — aí não derruba
+   os vídeos que estão rodando. */
+function aplicarEstadoRemoto(leve){
+  /* cena no ar continua no ar (o editor é outra "mesa"); só o giro geral vale */
+  if(cenaNoAr()){ S=cenaEstado(telasMap()[telaTvAtiva],S.giro); encaixarIndoor(); return; }
+  if(leve&&S){
+    const inn=$('#inInner');
+    inn.style.background=S.fundo||'#05070f';
+    encaixarIndoor();
+    return;
+  }
   renderIndoor();
   encaixarIndoor();
 }
 
-/* ---------- telas prontas (presets) — troca com 1 clique na TV ---------- */
-let telaTvAtiva=telaAtivaLocal();
-function renderTelasTv(nomes){
+/* ---------- formato e giro (botões da TV) ---------- */
+function atualizarControlesTv(){
+  const vertical=S.orientacao==='vertical';
+  const bO=$('#inOrient'), bG=$('#btnInGiro');
+  if(bO){
+    bO.textContent=vertical?'▯ Vertical':'▭ Horizontal';
+    bO.disabled=cenaNoAr();
+    bO.title=cenaNoAr()
+      ?'A cena gravada tem o próprio formato — para mudar, ponha o editor no ar'
+      :'Formato da programação: horizontal (deitada) ou vertical (em pé)';
+  }
+  if(bG){
+    bG.textContent='↻ Giro: '+(S.giro==='antihorario'?'anti-horário':S.giro==='nenhum'?'desligado':'horário');
+    bG.classList.toggle('escondido',!vertical);
+    bG.title='Sentido em que a cena vertical gira numa tela deitada (muda a cada toque)';
+  }
+  situarUiTv(uiRot);
+}
+
+/* a mudança feita na TV vale para todos: vai para a nuvem ou, sem nuvem,
+   para o painel que está aberto neste mesmo navegador */
+function gravarMudancaTv(parcial){
+  if(nuvemOk&&supaCli){
+    nuvemAtualizarConfig(parcial).catch(e=>aviso('⚠️ '+msgErroNuvem(e),undefined,undefined,7000));
+    return;
+  }
+  try{
+    localStorage.setItem(LS,JSON.stringify(S));
+    ultimaChaveLocal=localStorage.getItem(LS);
+  }catch(e){}
+}
+
+function alternarFormatoTv(){
+  if(cenaNoAr()) return;
+  const o=S.orientacao==='vertical'?'horizontal':'vertical';
+  S.orientacao=o;
+  renderIndoor();
+  encaixarIndoor();
+  atualizarControlesTv();
+  gravarMudancaTv({orientacao:o});
+  aviso(o==='vertical'?'▯ Formato: vertical (em pé)':'▭ Formato: horizontal (deitada)');
+}
+
+function alternarGiroTv(){
+  const i=GIROS.indexOf(S.giro||'horario');
+  const g=GIROS[(i+1)%GIROS.length];
+  S.giro=g;
+  encaixarIndoor();
+  atualizarControlesTv();
+  gravarMudancaTv({giro:g});
+  aviso(g==='nenhum'
+    ?'↻ Giro desligado — a cena vertical fica em faixa no meio da tela'
+    :'↻ Giro '+(g==='horario'?'horário':'anti-horário')+' — a cena inteira vira de lado');
+}
+
+/* ---------- cenas (gravadas no editor) — troca com 1 clique na TV ---------- */
+function renderTelasTv(){
   const cx=$('#inTelas');
   if(!cx) return;
-  const lista=Array.isArray(nomes)&&nomes.length?nomes:Object.keys(telasMap());
+  const m=telasMap();
   cx.innerHTML='';
-  lista.forEach(nome=>{
+  /* "✏️ Editor" = acompanhar o painel ao vivo */
+  const bEditor=document.createElement('button');
+  bEditor.className='btn mini'+(cenaNoAr()?'':' ativa-tela');
+  bEditor.textContent='✏️ Editor';
+  bEditor.title='Acompanhar ao vivo o que está aberto no editor';
+  bEditor.addEventListener('click',()=>pôrNoAr(''));
+  cx.appendChild(bEditor);
+  Object.keys(m).forEach(nome=>{
     const b=document.createElement('button');
     b.className='btn mini'+(nome===telaTvAtiva?' ativa-tela':'');
     b.dataset.nome=nome;
     b.textContent=nome;
-    b.addEventListener('click',()=>{
-      telaTvAtiva=nome;
-      telaAtivaGravar(nome);
-      aplicarTelaTv(nome);
-      renderTelasTv();
-      if(nuvemOk&&supaCli){ supaCli.from('neon_config').update({tela_ativa:nome}).eq('id',1).catch(()=>{}); }
-    });
+    b.addEventListener('click',()=>pôrNoAr(nome));
     cx.appendChild(b);
   });
+  atualizarControlesTv();
 }
-function aplicarTelaTv(nome){
+
+function aplicarTelaTv(nome,silencioso){
   const t=telasMap()[nome];
   if(!t||!Array.isArray(t.camadas)) return;
-  S={v:1,orientacao:t.orientacao==='vertical'?'vertical':'horizontal',fundo:t.fundo||'#05070f',camadas:t.camadas};
+  S=cenaEstado(t,S.giro);
+  cenaNoArEm=String(t.atualizado_em||'');
   selId=null;
   renderIndoor();
   encaixarIndoor();
-  aviso('🗂 Tela “'+nome+'” no ar');
+  atualizarControlesTv();
+  if(!silencioso) aviso('🎬 Cena “'+nome+'” no ar');
 }
-/* ganchos chamados pelo poll do Supabase (supabase.js) */
-function aoTelasRemotas(nomes){ renderTelasTv(nomes); }
-function aoTrocarTelaAtiva(nome){
+
+/* deixa de exibir cena gravada e volta ao que está aberto no editor */
+function voltarAoVivo(){
+  cenaNoArEm='';
+  selId=null;
+  if(ultimoRemoto) S=estadoDeRemoto(ultimoRemoto);
+  else{
+    try{
+      const d=JSON.parse(localStorage.getItem(LS));
+      if(d&&Array.isArray(d.camadas)) S=migrarDados(d);
+    }catch(e){}
+  }
+  if(S){ renderIndoor(); encaixarIndoor(); }
+  atualizarControlesTv();
+}
+
+function pôrNoAr(nome){
+  nome=String(nome||'');
+  if(nome&&!telasMap()[nome]){ aviso('A cena “'+nome+'” ainda não chegou neste aparelho.'); return; }
   telaTvAtiva=nome;
-  if(telasMap()[nome]) aplicarTelaTv(nome);
+  telaAtivaGravar(nome);
+  telaAtivaNuvem=nome;
+  if(cenaNoAr()){ aplicarTelaTv(nome); }
+  else { voltarAoVivo(); aviso('✏️ No ar: o que está aberto no editor'); }
+  renderTelasTv();
+  /* as outras TVs seguem a mesma cena (não mexe em atualizado_em: não é
+     uma alteração da programação) */
+  if(nuvemOk&&supaCli) nuvemAtualizarConfig({tela_ativa:nome},true).catch(e=>aviso('⚠️ '+msgErroNuvem(e),undefined,undefined,7000));
+}
+
+/* ganchos chamados pelo poll do Supabase (supabase.js) */
+function aoTelasRemotas(){
+  /* a cena que está no ar foi regravada pelo painel? atualiza na hora */
+  if(cenaNoAr()){
+    const t=telasMap()[telaTvAtiva];
+    if(t&&String(t.atualizado_em||'')!==cenaNoArEm) aplicarTelaTv(telaTvAtiva,true);
+  }
+  renderTelasTv();
+}
+function aoTrocarTelaAtiva(nome){
+  nome=String(nome||'');
+  const mudou=nome!==String(telaTvAtiva||'');
+  telaTvAtiva=nome;
+  telaAtivaGravar(nome);
+  if(cenaNoAr()) aplicarTelaTv(nome,!mudou);
+  else voltarAoVivo();
   renderTelasTv();
 }
 
 /* sem nuvem: acompanha o painel salvo neste mesmo navegador */
-let ultimaChaveLocal=null;
+let ultimaChaveLocal=null, telasRaw=null, ativaRaw=null;
+function checarLocal(){
+  if(nuvemOk) return;
+  try{
+    /* cenas novas ou regravadas pelo painel deste navegador */
+    const tRaw=localStorage.getItem(LS_TEL);
+    if(tRaw!==telasRaw){
+      telasRaw=tRaw;
+      if(telaTvAtiva&&!cenaNoAr()){ telaTvAtiva=''; voltarAoVivo(); }
+      else if(cenaNoAr()) aplicarTelaTv(telaTvAtiva,true);
+      renderTelasTv();
+    }
+    /* cena marcada "no ar" pelo painel */
+    const aRaw=telaAtivaLocal();
+    if(aRaw!==ativaRaw){ ativaRaw=aRaw; aoTrocarTelaAtiva(aRaw); }
+    /* programação ao vivo */
+    const j=localStorage.getItem(LS);
+    if(j&&j!==ultimaChaveLocal){
+      ultimaChaveLocal=j;
+      if(!cenaNoAr()){
+        const d=JSON.parse(j);
+        if(d&&Array.isArray(d.camadas)){ S=migrarDados(d); renderIndoor(); encaixarIndoor(); atualizarControlesTv(); }
+      }
+    }
+  }catch(e){}
+}
 function iniciarPollLocal(){
   ultimaChaveLocal=localStorage.getItem(LS);
-  setInterval(()=>{
-    if(nuvemOk) return;
-    try{
-      const j=localStorage.getItem(LS);
-      if(j&&j!==ultimaChaveLocal){
-        ultimaChaveLocal=j;
-        const d=JSON.parse(j);
-        if(d&&Array.isArray(d.camadas)){ S=d; renderIndoor(); encaixarIndoor(); }
-      }
-      /* telas salvas no mesmo navegador aparecem na TV também */
-      if(!$('#inTelas').children.length) renderTelasTv();
-    }catch(e){}
-  },6000);
+  telasRaw=localStorage.getItem(LS_TEL);
+  ativaRaw=telaAtivaLocal();
+  setInterval(checarLocal,6000);
+  window.addEventListener('storage',checarLocal);
+}
+
+/* ---------- tela cheia e cursor ---------- */
+function travarOrientacaoTv(){
+  /* em tela cheia, trava o aparelho no formato da cena (Android/Chrome;
+     em TV e desktop o navegador simplesmente ignora) */
+  if(!document.fullscreenElement||!screen.orientation||!screen.orientation.lock) return;
+  screen.orientation.lock(S.orientacao==='vertical'?'portrait':'landscape').catch(()=>{});
+}
+function alternarTelaCheia(){
+  if(document.fullscreenElement){ document.exitFullscreen().catch(()=>{}); return; }
+  const el=document.documentElement;
+  if(!el.requestFullscreen) return;
+  el.requestFullscreen().then(travarOrientacaoTv).catch(()=>{});
 }
 
 /* cursor e controles somem depois de 4 s sem mouse */
@@ -1124,22 +1677,20 @@ function acordouIndoor(){
 
 function initIndoor(){
   S=carregar();
-  renderIndoor();
+  const cena=telaTvAtiva?telasMap()[telaTvAtiva]:null;
+  if(cena&&Array.isArray(cena.camadas)) aplicarTelaTv(telaTvAtiva,true);
+  else { telaTvAtiva=''; renderIndoor(); }
   encaixarIndoor();
+  atualizarControlesTv();
   tickRelogios();
   setInterval(tickRelogios,1000);
   new ResizeObserver(encaixarIndoor).observe($('#inWrap'));
   window.addEventListener('resize',encaixarIndoor);
-  window.addEventListener('orientationchange',()=>setTimeout(encaixarIndoor,250));
-  $('#btnInCheia').addEventListener('click',()=>{
-    if(document.fullscreenElement){ document.exitFullscreen().catch(()=>{}); return; }
-    if(document.documentElement.requestFullscreen){
-      document.documentElement.requestFullscreen()
-        .then(()=>{ /* travar na horizontal quando o aparelho permitir */
-          if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{});
-        }).catch(()=>{});
-    }
-  });
+  window.addEventListener('orientationchange',()=>setTimeout(()=>{ encaixarIndoor(); travarOrientacaoTv(); },250));
+  document.addEventListener('fullscreenchange',()=>setTimeout(()=>{ encaixarIndoor(); travarOrientacaoTv(); },300));
+  $('#btnInCheia').addEventListener('click',alternarTelaCheia);
+  $('#inOrient').addEventListener('click',alternarFormatoTv);
+  $('#btnInGiro').addEventListener('click',alternarGiroTv);
   window.addEventListener('mousemove',acordouIndoor);
   window.addEventListener('pointerdown',acordouIndoor);
   acordouIndoor();
