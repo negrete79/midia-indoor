@@ -461,6 +461,7 @@ body.pii.pii-fechado .layout{top:var(--topoH,61px)}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
     </button>
     <button class="btn" id="btnNuvem">☁️ <span class="txt">Conectar</span></button>
+    <button class="btn btn-icone" id="btnRebootTV" title="Reiniciar a TV: ela recarrega a página em até ~10 segundos (use quando uma imagem travar e não voltar)">🔄 <span class="txt">Reiniciar TV</span></button>
     <button class="btn btn-trava" id="btnTrava"></button>
     <button class="btn btn-primario" id="btnTV">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="7 4 20 12 7 20"/></svg>
@@ -4824,7 +4825,7 @@ function renderProps(){
         :campoTxt('conteudo.link','Endereço',c.link||'','c','placeholder="https://…"'))+
       campoTxt('conteudo.rotulo','Legenda embaixo do QR',c.rotulo||'')+
       `<div class="linha2">${campoCor('conteudo.cor','Cor do QR',c.cor||'#0A1E3C')+campoCor('conteudo.fundo','Cor de fundo do QR',c.fundo||'#FFFFFF')}</div>`+
-      `<div class="linha2">${campoSel('conteudo.estilo','Modelo do QR',c.estilo||'arredondado',[['arredondado','Arredondado (suave)'],['quadrado','Quadrado (clássico)'],['redondo','Redondo (bolinhas)']])+campoSel('conteudo.logo','Logo no centro',c.logo||'auto',[['auto','Automática (pelo tipo)'],['whatsapp','WhatsApp'],['instagram','Instagram'],['telegram','Telegram'],['site','Site (globo)'],['nenhum','Sem logo']])}</div>`+
+      `<div class="linha2">${campoSel('conteudo.estilo','Modelo do QR',c.estilo||'arredondado',[['arredondado','Arredondado (suave)'],['quadrado','Quadrado (clássico)'],['redondo','Redondo (bolinhas)']],'data-rerender="1"')+campoSel('conteudo.logo','Logo no centro',c.logo||'auto',[['auto','Automática (pelo tipo)'],['whatsapp','WhatsApp'],['instagram','Instagram'],['telegram','Telegram'],['site','Site (globo)'],['nenhum','Sem logo']],'data-rerender="1"')}</div>`+
       (qrDestino(c)?`<img class="qr-prev" src="${esc(qrDataURL(c,460))}" alt="Prévia do QR">`:'<div class="nota">Preencha o conteúdo acima para ver a prévia.</div>'));
   }
   if(cam.tipo==='site'){
@@ -6143,6 +6144,16 @@ function ligarEventos(){
   $('#btnImportar').addEventListener('click',()=>$('#inputImport').click());
   $('#btnResetar').addEventListener('click',modalReset);
   $('#btnNuvem').addEventListener('click',modalConexao);
+  /* botão "Reiniciar TV": manda um comando pela nuvem; a TV recarrega a
+     página sozinha no ciclo de 7 segundos (resolve quando uma imagem ou
+     vídeo travou e não voltou) */
+  $('#btnRebootTV').addEventListener('click',async()=>{
+    if(!nuvemOk||!supaCli){ aviso('⚠️ Conecte o painel à nuvem para reiniciar a TV.'); return; }
+    try{
+      await nuvemAtualizarConfig({reboot_ped:new Date().toISOString()},true);
+      aviso('🔄 Comando enviado — a TV recarrega a página em até ~10 segundos.');
+    }catch(e){ aviso('⚠️ Não deu para enviar o comando. Rode o SQL atualizado no Supabase (tabela neon_config).'); }
+  });
   $('#inputImport').addEventListener('change',e=>{
     const f=e.target.files&&e.target.files[0];
     e.target.value='';

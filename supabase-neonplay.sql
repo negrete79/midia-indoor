@@ -36,6 +36,7 @@ alter table public.neon_config add column if not exists orientacao text default 
 alter table public.neon_config add column if not exists giro text default 'horario'; -- horario | antihorario | nenhum
 alter table public.neon_config add column if not exists fundo text default '#05070f';
 alter table public.neon_config add column if not exists atualizado_em timestamptz default now();
+alter table public.neon_config add column if not exists reboot_ped timestamptz; -- pedido do botão "Reiniciar TV" do painel (pode ficar nulo)
 
 -- ---------- 2. TABELA DE CAMADAS ----------
 -- Cada camada é um bloco posicionado na tela (carrossel, vídeo, texto,

@@ -4205,6 +4205,12 @@ initIndoor();
      principal continua sendo aplicada do mesmo jeito.
    É uma soma ao poll que já existia (6 s) — nenhuma função, variável ou
    linha antiga foi removida ou alterada. */
+/* ---------- comando "Reiniciar TV" (botão do painel) ---------- */
+const LS_REBOOT='neonplay_reboot';
+function rebootVisto(){
+  try{ return String(localStorage.getItem(LS_REBOOT)||''); }catch(e){ return ''; }
+}
+
 let tmAuto7=0, auto7Inicio=0;
 async function atualizarAuto7(){
   /* ciclo anterior ainda em andamento (rede presa): pula este, sem travar */
@@ -4218,6 +4224,18 @@ async function atualizarAuto7(){
          cenas: assim uma falha em neon_tel (SQL antigo, tabela ausente)
          não impede a TV de receber as alterações do painel. */
       const r=await nuvemCarregar();
+      /* botão "Reiniciar TV" do painel: grava a marca para não repetir e,
+         se o pedido é recente (até 60 s), recarrega a página — resolve
+         quando uma imagem ou vídeo travou e não voltou */
+      const ped=String((r.cfg&&r.cfg.reboot_ped)||'');
+      if(ped&&ped!==rebootVisto()){
+        try{ localStorage.setItem(LS_REBOOT,ped); }catch(e){}
+        if(Date.now()-new Date(ped).getTime()<60000){
+          auto7Inicio=0;
+          location.reload();
+          return;
+        }
+      }
       const chave=chaveEstadoNuvem(r.cfg,r.camadas);
       if(chave!==ultimaChaveRemota) aplicarRemoto(r);
       else ultimoRemoto=r;
