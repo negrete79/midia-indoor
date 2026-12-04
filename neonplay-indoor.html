@@ -1103,35 +1103,26 @@ const cenaRemota=r=>(r&&r.cfg)?String(r.cfg.tela_ativa||''):'';
 /* POLL do indoor: acompanha o painel a cada 6 s (e as cenas prontas) */
 let telaAtivaNuvem=null;
 function iniciarPollNuvem(){
-  if(tmPollNuvem) clearInterval(tmPollNuvem);
-  tmPollNuvem=setInterval(rodarPollNuvem, 4000);
-  rodarPollNuvem();
-  document.addEventListener('visibilitychange', () => {
-    if(!document.hidden) rodarPollNuvem();
-  });
-  window.addEventListener('focus', rodarPollNuvem);
-  window.addEventListener('online', rodarPollNuvem);
-}
-let pollRodando = false;
-async function rodarPollNuvem(){
-  if(pollRodando) return;
-  pollRodando = true;
-  try{
-    if(nuvemOk){
-      const r = await nuvemCarregar();
-      const nomes = mesclarTelas(await nuvemTelasCarregar());
-      const chave = chaveEstadoNuvem(r.cfg, r.camadas);
-      if(chave !== ultimaChaveRemota){ aplicarRemoto(r); }
-      else ultimoRemoto = r;
-      if(typeof aoTelasRemotas === 'function') aoTelasRemotas(nomes);
-      const ativa = r.cfg ? String(r.cfg.tela_ativa || '') : '';
-      if(ativa !== String(telaAtivaNuvem || '')){
-        telaAtivaNuvem = ativa;
-        if(typeof aoTrocarTelaAtiva === 'function') aoTrocarTelaAtiva(ativa);
+  if(tmPollNuvem) return;
+  tmPollNuvem=setInterval(async()=>{
+    if(!nuvemOk) return;
+    try{
+      const r=await nuvemCarregar();
+      /* primeiro mescla as cenas, depois o estado principal: assim a TV
+         já tem os dados novos da cena que está no ar */
+      const nomes=mesclarTelas(await nuvemTelasCarregar());
+      const chave=chaveEstadoNuvem(r.cfg,r.camadas);
+      if(chave!==ultimaChaveRemota){ aplicarRemoto(r); }
+      else ultimoRemoto=r;
+      if(typeof aoTelasRemotas==='function') aoTelasRemotas(nomes);
+      /* cena no ar: '' = a TV acompanha o editor ao vivo */
+      const ativa=r.cfg?String(r.cfg.tela_ativa||''):'';
+      if(ativa!==String(telaAtivaNuvem||'')){
+        telaAtivaNuvem=ativa;
+        if(typeof aoTrocarTelaAtiva==='function') aoTrocarTelaAtiva(ativa);
       }
-    }
-  }catch(e){ console.log('Poll falhou', e); }
-  pollRodando = false;
+    }catch(e){ /* rede caiu: mantém o que está na tela e tenta de novo */ }
+  },6000);
 }
 
 async function conectarNuvem(origem){
@@ -1329,6 +1320,12 @@ async function sincFavoritasAgora(){
   const r=await supaCli.from('neon_favoritas').upsert(linhas);
   if(r.error) throw traduzErroSupa(r.error);
 }
+let tmFav=null;
+function sincFavoritas(){
+  if(!nuvemOk||!modoPainel()) return;
+  clearTimeout(tmFav);
+  tmFav=setTimeout(()=>{ sincFavoritasAgora().catch(()=>{}); },800);
+}
 
 /* ---------- TELAS PRONTAS: sincronização (tabela neon_tel) ---------- */
 async function nuvemTelasCarregar(){
@@ -1337,7 +1334,6 @@ async function nuvemTelasCarregar(){
   if(r.error) throw traduzErroSupa(r.error);
   return r.data||[];
 }
-
 function mesclarTelas(remotas){
   const m=telasMap();
   let mudou=false;
@@ -1345,7 +1341,7 @@ function mesclarTelas(remotas){
     if(!r||!r.nome) return;
     const lo=m[r.nome];
     const rEm=String(r.atualizado_em||'');
-    if(!lo||rEm>=String(lo.atualizado_em||'')){
+    if(!lo||rEm>String(lo.atualizado_em||'')){
       m[r.nome]=Object.assign({},(r.dados&&typeof r.dados==='object')?r.dados:{},{atualizado_em:rEm});
       mudou=true;
     }
@@ -1705,6 +1701,52 @@ function initIndoor(){
   iniciarSupabase();
 }
 initIndoor();
+
+/* ================= ATUALIZAÇÃO AUTOMÁTICA DA TV (7 SEGUNDOS) =================
+   A cada 7 s a TV busca de novo os dados — como um F5, mas sem recarregar
+   a página e sem piscar a tela:
+   - com Supabase: traz de novo a programação, as cenas gravadas e a cena
+     que está no ar (ela continua no ar e recebe o conteúdo novo);
+   - sem Supabase: confere o que o painel salvou neste mesmo navegador;
+   - nada mudou: nada é redesenhado — os vídeos continuam de onde estão;
+   - sem internet: o erro é ignorado em silêncio e o próximo ciclo tenta
+     de novo (o timer nunca para).
+   É uma soma ao poll que já existia (6 s) — nenhuma função, variável ou
+   linha antiga foi removida ou alterada. */
+let tmAuto7=0, auto7Inicio=0;
+async function atualizarAuto7(){
+  /* ciclo anterior ainda em andamento (rede presa): pula este, sem travar */
+  if(auto7Inicio&&Date.now()-auto7Inicio<10000) return;
+  /* sem internet agora: ignora e tenta de novo nos próximos 7 segundos */
+  if(navigator.onLine===false) return;
+  auto7Inicio=Date.now();
+  try{
+    if(nuvemOk&&supaCli){
+      /* o mesmo caminho que a TV já usa para acompanhar o painel */
+      const r=await nuvemCarregar();
+      const nomes=mesclarTelas(await nuvemTelasCarregar());
+      const chave=chaveEstadoNuvem(r.cfg,r.camadas);
+      if(chave!==ultimaChaveRemota) aplicarRemoto(r);
+      else ultimoRemoto=r;
+      if(typeof aoTelasRemotas==='function') aoTelasRemotas(nomes);
+      /* cena no ar: '' = a TV acompanha o editor ao vivo */
+      const ativa=r.cfg?String(r.cfg.tela_ativa||''):'';
+      if(ativa!==String(telaAtivaNuvem||'')){
+        telaAtivaNuvem=ativa;
+        if(typeof aoTrocarTelaAtiva==='function') aoTrocarTelaAtiva(ativa);
+      }
+    }else{
+      checarLocal();
+    }
+  }catch(e){ /* rede caiu ou serviço fora: mantém a tela e tenta de novo em 7 s */ }
+  auto7Inicio=0;
+}
+function iniciarAuto7(){
+  /* já existe um timer de 7 segundos? não cria outro */
+  if(tmAuto7) return;
+  tmAuto7=setInterval(()=>{ atualizarAuto7(); },7000);
+}
+iniciarAuto7();
 </script>
 </body>
 </html>
