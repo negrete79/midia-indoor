@@ -1329,20 +1329,15 @@ async function sincFavoritasAgora(){
   const r=await supaCli.from('neon_favoritas').upsert(linhas);
   if(r.error) throw traduzErroSupa(r.error);
 }
-let tmFav=null;
-function sincFavoritas(){
-  if(!nuvemOk||!modoPainel()) return;
-  clearTimeout(tmFav);
-  tmFav=setTimeout(()=>{ sincFavoritasAgora().catch(()=>{}); },800);
-}
 
 /* ---------- TELAS PRONTAS: sincronização (tabela neon_tel) ---------- */
 async function nuvemTelasCarregar(){
   if(!supaCli) return [];
   const r=await supaCli.from('neon_tel').select('*').limit(200);
   if(r.error) throw traduzErroSupa(r.error);
-    if(!lo||rEm>=String(lo.atualizado_em||'')){
+  return r.data||[];
 }
+
 function mesclarTelas(remotas){
   const m=telasMap();
   let mudou=false;
@@ -1350,7 +1345,7 @@ function mesclarTelas(remotas){
     if(!r||!r.nome) return;
     const lo=m[r.nome];
     const rEm=String(r.atualizado_em||'');
-    if(!lo||rEm>String(lo.atualizado_em||'')){
+    if(!lo||rEm>=String(lo.atualizado_em||'')){
       m[r.nome]=Object.assign({},(r.dados&&typeof r.dados==='object')?r.dados:{},{atualizado_em:rEm});
       mudou=true;
     }
