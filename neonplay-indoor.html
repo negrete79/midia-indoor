@@ -153,6 +153,8 @@ button{font-family:inherit}
 .tv-qr .qr-hold canvas{height:100%;width:auto;max-width:100%;aspect-ratio:1/1;display:block;border-radius:8px}
 .tv-qr .qr-hold img{height:100%;width:auto;max-width:100%;object-fit:contain;border-radius:8px;background:#fff}
 .tv-qr .qr-leg{font-weight:700;line-height:1.2;overflow:hidden}
+.qr-logo-prev{display:flex;align-items:center;gap:10px;margin-top:6px}
+.qr-logo-prev img{max-height:56px;max-width:120px;border-radius:8px;background:#fff;border:1px solid rgba(255,255,255,.25)}
 .tv-carrossel{width:100%;height:100%;position:relative}
 .tv-carrossel img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s ease}
 .tv-carrossel img.ativa{opacity:1}
@@ -3056,11 +3058,13 @@ function arred(g,x,y,w,h,r){
   g.closePath();
 }
 const QR_LOGOS=['whatsapp','instagram','telegram','site'];
-function qrEstiloDe(c){ return ['quadrado','redondo','arredondado'].includes(c&&c.estilo)?c.estilo:'arredondado'; }
+function qrEstiloDe(c){ return ['quadrado','redondo','arredondado'].includes(c&&c.estilo)?c.estilo:'quadrado'; }
 function qrLogoDe(c){
   const l=c&&c.logo;
   if(l==='nenhum') return '';
+  if(l==='imagem'&&c.logoImg) return 'imagem';
   if(l&&QR_LOGOS.includes(l)) return l;
+  if(c.logoImg) return 'imagem';   /* logo enviada + automático = usa a enviada */
   const t=c&&c.tipo;
   return t==='whatsapp'?'whatsapp':t==='instagram'?'instagram':t==='telegram'?'telegram':'site';
 }
@@ -3105,8 +3109,24 @@ function qrDesenharLogo(g,s,tipo){
   g.restore();
 }
 
+/* logo enviada pelo usuário no painel: as imagens decodificadas ficam em
+   cache para o QR poder ser redesenhado já com a logo, sem piscar */
+const QR_IMGS=new Map();
+function qrImagemLogo(src,cb){
+  let im=QR_IMGS.get(src);
+  if(im&&im.complete&&im.naturalWidth>0){ cb(im); return; }
+  if(!im){
+    if(QR_IMGS.size>12) QR_IMGS.clear();
+    im=new Image();
+    QR_IMGS.set(src,im);
+    im.src=src;
+  }
+  const vai=()=>{ if(im.naturalWidth>0) cb(im); };
+  if(im.complete) vai(); else { im.onload=vai; im.onerror=()=>{}; }
+}
+
 /* gera o QR completo em um <canvas>: fundo/cartão + pontos no modelo
-   escolhido + olhos arredondados + logo central (usa correção H=30%) */
+   escolhido + olhos no mesmo estilo + logo central (usa correção H=30%) */
 function qrCanvas(c,px){
   if(typeof qrcode!=='function') return null;
   px=Math.max(200,Math.round(px||480));
@@ -3159,10 +3179,24 @@ function qrCanvas(c,px){
   if(logoTipo){
     g.fillStyle='#FFFFFF';
     arred(g,logoIni,logoIni,logoLado,logoLado,logoLado*0.22); g.fill();
-    g.save();
-    g.translate(logoIni+logoLado*0.10,logoIni+logoLado*0.10);
-    qrDesenharLogo(g,logoLado*0.80,logoTipo);
-    g.restore();
+    if(logoTipo==='imagem'&&c&&c.logoImg){
+      /* logo enviada no painel: quando a imagem termina de decodificar ela
+         é desenhada por cima do quadro branco (na prática é instantâneo) */
+      qrImagemLogo(c.logoImg,im=>{
+        const lado=logoLado*0.78, x0=(px-lado)/2, y0=(px-lado)/2;
+        g.save();
+        arred(g,x0,y0,lado,lado,lado*0.18); g.clip();
+        const fe=Math.max(lado/(im.naturalWidth||1),lado/(im.naturalHeight||1));
+        const w=(im.naturalWidth||lado)*fe, h=(im.naturalHeight||lado)*fe;
+        g.drawImage(im,(px-w)/2,(px-h)/2,w,h);
+        g.restore();
+      });
+    }else{
+      g.save();
+      g.translate(logoIni+logoLado*0.10,logoIni+logoLado*0.10);
+      qrDesenharLogo(g,logoLado*0.80,logoTipo);
+      g.restore();
+    }
   }
   return cv;
 }
