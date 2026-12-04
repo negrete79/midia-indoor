@@ -3031,6 +3031,64 @@ function ytApi(){
   return ytApiPromessa;
 }
 
+/* capa preta sobre o vídeo: esconde a bolinha de carregamento (do player do
+   YouTube ou do próprio navegador) até o vídeo começar a tocar de verdade;
+   volta só em travadas longas (mais de 0,7 s), sempre com fade suave */
+function capaDeVideo(cab){
+  const cv=document.createElement('div');
+  cv.style.cssText='position:absolute;inset:0;background:#000;opacity:1;transition:opacity .35s;pointer-events:none;z-index:5';
+  cab.appendChild(cv);
+  let tm=0;
+  const espera=()=>{ if(tm) return; tm=setTimeout(()=>{ tm=0; cv.style.opacity='1'; },700); };
+  const tocando=()=>{ if(tm){ clearTimeout(tm); tm=0; } cv.style.opacity='0'; };
+  return {capa:cv,espera,tocando};
+}
+
+/* player do YouTube pela API oficial: dá para saber quando o vídeo está
+   tocando (tira a capa), quando está travado (põe a capa) e reiniciar o
+   loop com seekTo em vez de recarregar o player — recarregar era o que
+   trazia a bolinha do YouTube de volta a cada volta do vídeo. Se a API não
+   carregar (sem internet para o script), cai no iframe simples de antes. */
+function criarPlayerYoutube(cab,ids,ops){
+  ops=ops||{};
+  const capa=ops.capa;
+  const lista=ids.length>1?ids.slice(1).join(','):ids[0];
+  const alvo=document.createElement('div');
+  alvo.style.cssText='position:absolute;inset:0;width:100%;height:100%';
+  cab.appendChild(alvo);
+  ytApi().then(()=>{
+    let tocou=false;
+    const pl=new YT.Player(alvo,{videoId:ids[0],
+      playerVars:{autoplay:1,mute:1,controls:0,playsinline:1,rel:0,modestbranding:1,playlist:lista},
+      events:{
+        onReady:()=>{ try{ pl.setLoop(true); pl.playVideo(); }catch(e){} },
+        onStateChange:e=>{
+          if(e.data===YT.PlayerState.PLAYING){ tocou=true; if(capa) capa.tocando(); }
+          else if(e.data===YT.PlayerState.BUFFERING){ tocou=true; if(capa) capa.espera(); }
+          else if(e.data===YT.PlayerState.ENDED){
+            if(ops.aoFim) ops.aoFim();
+            else { try{ pl.seekTo(0,true); pl.playVideo(); }catch(e){} }
+          }
+        }
+      }});
+    /* YouTube não começou (alguns navegadores travam o autoplay): tenta de
+       novo aos 9 s e, se nada acontecer até 15 s, tira a capa — tela preta
+       presa seria pior que a bolinha */
+    const tm9=setTimeout(()=>{ if(!tocou){ try{ pl.playVideo(); }catch(e){} } },9000);
+    const tm15=setTimeout(()=>{ if(!tocou&&capa) capa.tocando(); },15000);
+    if(ops.limpezas) ops.limpezas.push(()=>{ clearTimeout(tm9); clearTimeout(tm15); try{ pl.destroy(); }catch(e){} });
+  }).catch(()=>{
+    /* API não chegou: iframe simples (como era antes) */
+    alvo.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(ids[0])}?autoplay=1&mute=1&loop=1&playlist=${esc(lista)}&controls=0&modestbranding=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    const sai=()=>{ if(capa) capa.tocando(); };
+    const ifr=alvo.querySelector('iframe');
+    ifr.onload=sai;
+    const tm8=setTimeout(sai,8000);
+    if(ops.limpezas) ops.limpezas.push(()=>clearTimeout(tm8));
+    if(ops.aoNoApi) ops.aoNoApi();
+  });
+}
+
 /* vários vídeos na mesma camada: dois <video> alternados.
    O próximo já carrega em segundo plano enquanto o atual roda —
    quando o atual acaba, a troca é imediata, sem tela preta. */
@@ -3069,27 +3127,23 @@ function montarSequenciaVideos(el,urls,c){
     if(n!==idx&&!youtubeId(urls[n])){ esconde.src=urls[n]; esconde.muted=true; esconde.preload='auto'; }
   }
   function slotYoutube(u){
-    const alvo=document.createElement('div');
-    alvo.style.cssText='position:absolute;inset:0;width:100%;height:100%';
-    cab.appendChild(alvo);
+    /* YouTube pela API oficial, com capa de carregamento: sem bolinha girando;
+       ao terminar, sai da capa e vai para o próximo vídeo da sequência */
     mostra.style.display='none';
-    ytApi().then(()=>{
-      const pl=new YT.Player(alvo,{videoId:youtubeId(u),
-        playerVars:{autoplay:1,mute:1,controls:0,playsinline:1,rel:0,modestbranding:1},
-        events:{onStateChange:e=>{
-          if(e.data===YT.PlayerState.ENDED){
-            try{ pl.destroy(); }catch(err){}
-            alvo.remove();
-            idx=(idx+1)%urls.length; trocar();
-          }
-        }}});
-      limpezas.push(()=>{ try{ pl.destroy(); }catch(e){} });
-    }).catch(()=>{
-      alvo.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${youtubeId(u)}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0" allow="autoplay; encrypted-media" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>`;
-      const tm=setTimeout(()=>{ alvo.remove(); idx=(idx+1)%urls.length; trocar(); },30000);
-      limpezas.push(()=>clearTimeout(tm));
-    });
+    criarPlayerYoutube(cab,[youtubeId(u)],{capa,limpezas,
+      aoFim:()=>{ idx=(idx+1)%urls.length; trocar(); },
+      aoNoApi:()=>{
+        const tm=setTimeout(()=>{ idx=(idx+1)%urls.length; trocar(); },30000);
+        limpezas.push(()=>clearTimeout(tm));
+      }});
   }
+  const capa=capaDeVideo(cab);
+  [A,B].forEach(v=>{
+    v.addEventListener('playing',capa.tocando);
+    v.addEventListener('waiting',capa.espera);
+    v.addEventListener('stalled',capa.espera);
+  });
+  setTimeout(capa.tocando,8000); /* 'playing' não disparou? a capa não fica presa */
   [A,B].forEach(v=>v.addEventListener('ended',()=>{ if(v===mostra){ idx=(idx+1)%urls.length; trocar(); } }));
   tocarEm(mostra,urls[0]);
   prepararProximo();
@@ -3204,18 +3258,24 @@ function montarConteudo(cam,el,kiosk){
       const urls=videosDe(c);
       const ids=urls.map(youtubeId);
       if(!urls.length){ el.innerHTML=faseVazia('🎬 Adicione um vídeo no painel'); break; }
-      if(urls.length===1&&ids[0]){
-        el.innerHTML=`<div class="tv-video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(ids[0])}?autoplay=1&mute=1&loop=1&playlist=${esc(ids[0])}&controls=0&modestbranding=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>`;
-        break;
-      }
-      /* vários YouTube: playlist emendada, o YouTube mesmo emenda em loop */
-      if(urls.length>1&&ids.every(Boolean)){
-        el.innerHTML=`<div class="tv-video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(ids[0])}?autoplay=1&mute=1&loop=1&playlist=${esc(ids.slice(1).join(','))}&controls=0&modestbranding=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>`;
+      if(ids.every(Boolean)){
+        /* só YouTube (um ou vários): player pela API oficial com capa de
+           carregamento — sem a bolinha girando na tela */
+        el.innerHTML='<div class="tv-video"></div>';
+        const capa=capaDeVideo(el.querySelector('.tv-video'));
+        criarPlayerYoutube(el.querySelector('.tv-video'),ids,{capa});
         break;
       }
       if(urls.length===1){
         el.innerHTML=`<div class="tv-video"><video src="${esc(urls[0])}" autoplay loop playsinline ${c.mudo!==false?'muted':''} style="object-fit:${enquadramentoVideo(c)}"></video></div>`;
-        const v=el.querySelector('video'); v.play&&v.play().catch(()=>{});
+        const v=el.querySelector('video');
+        /* capa preta no lugar da bolinha de carregamento do navegador */
+        const capa=capaDeVideo(el.querySelector('.tv-video'));
+        v.addEventListener('playing',capa.tocando);
+        v.addEventListener('waiting',capa.espera);
+        v.addEventListener('stalled',capa.espera);
+        setTimeout(capa.tocando,8000); /* 'playing' não disparou? a capa não fica presa */
+        const p=v.play&&v.play(); if(p&&p.catch) p.catch(()=>{});
         break;
       }
       /* vários vídeos diretos: sequência em loop com duplo buffer (sem tela preta) */
