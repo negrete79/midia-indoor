@@ -134,6 +134,32 @@ sai do ar sozinha — de 22:00 até 02:00 atravessa a madrugada.
 - **8 alças de redimensionamento**, **alinhamento rápido**, **ordem por passos**
   (Ctrl + [ ]) e **Enquadramento de vídeo** (cobrir / inteiro / esticar).
 
+### Novidades desta versão (2026-12-05b)
+
+- **Código de parear sempre visível**: o player mostra os 6 dígitos na TV
+  assim que abre, mesmo antes de conectar (a linha de baixo mostra o estado
+  da conexão). **Nuvem automática**: preencha `neonplay-nuvem.json` (url e
+  key do seu Supabase) e o player conecta sozinho só pelo endereço do
+  servidor — sem link do painel e sem digitar chave.
+- **Tema claro e escuro** no painel (botão 🌙/☀️ no topo; fica salvo). A TV
+  continua sempre escura, como manda o bom senso em telão de loja.
+- **Editor 1 (Horizontal) e Editor 2 (Vertical)**: dois espaços de edição
+  independentes — o que você faz em um não mexe no outro (troca pelo
+  seletor 1 ▭ / 2 ▯ no topo).
+- **📤 Postar**: escolhe **o que** postar (o que está no editor, gravado
+  como cena, ou uma cena pronta) e **onde** — telas agrupadas por
+  unidade/loja, com código da tela e status. Ex.: “Loja da Irani · tela
+  0001 · Postar”.
+- **Mover as linhas de edição para onde quiser**: arraste e solte as
+  camadas na lista para reordenar (a primeira da lista fica na frente do
+  palco). Nos vídeos da playlist o arrasto já existia.
+- **Girar ±90°** em um clique (texto, letreiro, imagem, vídeo…), além do
+  campo de rotação fina; letreiro já tem direção esquerda/direita/sobe/desce.
+- **Áudio nos vídeos do YouTube**: na camada de vídeo, desmarque “Iniciar
+  sem som” — o YouTube (e o MP4) toca com áudio. O navegador só libera o
+  som depois de um toque: na TV, o primeiro toque (ou ⛶ tela cheia)
+  destrava o volume automaticamente.
+
 ## 5. Como atualizar o app no celular / TV (importante!)
 
 Os apps agora usam uma estratégia **rede primeiro**: ao abrir, buscam a versão
@@ -151,6 +177,7 @@ aparelho ainda estiver numa versão velha do cache:
 ```
 neonplay-painel.html      → app do painel (editor)
 neonplay-indoor.html      → app da TV (exibição)
+neonplay-nuvem.json       → nuvem automática do player (url e key do seu Supabase)
 supabase-neonplay.sql     → comando do Supabase (SQL Editor → Run)
 neonplay-painel.manifest  → instalação do painel (PWA)
 neonplay-indoor.manifest  → instalação do indoor (PWA)

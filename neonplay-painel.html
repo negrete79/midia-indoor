@@ -451,6 +451,48 @@ body.pii.pii-fechado .layout{top:var(--topoH,61px)}
 .tv-cena{max-width:230px;flex:none}
 .ag-dia{min-width:34px;padding:6px 0;font-weight:800}
 .ag-dia.ag-on{background:linear-gradient(135deg,#6d5efc,#22d3ee);border-color:transparent;color:#fff}
+
+/* ---------- TEMA CLARO (botão 🌙/☀️ do topo) ----------
+   Só o painel muda de tema — a TV (indoor) fica sempre escura, como é em
+   telão/loja. Sobrescreve as variáveis e as superfícies mais usadas. */
+html.tema-claro{
+  --bg:#eef1f8; --painel:rgba(255,255,255,.85); --borda:rgba(15,25,60,.14);
+  --texto:#16203c; --texto2:#5b6580; --sombra:0 10px 28px rgba(25,40,95,.14);
+}
+html.tema-claro body{
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(109,94,252,.10), transparent 60%),
+    radial-gradient(700px 450px at -10% 110%, rgba(34,211,238,.08), transparent 55%),
+    var(--bg);
+}
+html.tema-claro ::-webkit-scrollbar-thumb{background:rgba(22,32,60,.22)}
+html.tema-claro .topo{background:rgba(255,255,255,.86);box-shadow:0 2px 14px rgba(25,40,95,.08)}
+html.tema-claro .cartao{box-shadow:0 4px 16px rgba(25,40,95,.07)}
+html.tema-claro .btn{background:rgba(20,32,70,.06)}
+html.tema-claro .btn:hover{background:rgba(20,32,70,.12)}
+html.tema-claro .btn-trava{background:rgba(255,180,84,.18)}
+html.tema-claro .btn-trava.destravado{background:rgba(255,84,112,.16)}
+html.tema-claro .campo input[type=text],html.tema-claro .campo input[type=number],
+html.tema-claro .campo input[type=url],html.tema-claro .campo select,
+html.tema-claro .campo textarea{background:#fff;border-color:var(--borda)}
+html.tema-claro .grupo{background:rgba(20,32,70,.035)}
+html.tema-claro .nota{background:rgba(20,32,70,.05)}
+html.tema-claro .item-camada:hover{background:rgba(20,32,70,.06)}
+html.tema-claro .item-camada.ativa{background:rgba(109,94,252,.14)}
+html.tema-claro .icone-btn:hover{background:rgba(20,32,70,.1)}
+html.tema-claro .seg button:hover{background:rgba(20,32,70,.08)}
+html.tema-claro .modal{background:#fff}
+html.tema-claro .modal-fundo{background:rgba(30,40,70,.45)}
+html.tema-claro .mini-img{background:rgba(20,32,70,.05)}
+html.tema-claro .tv-linha{background:rgba(20,32,70,.035)}
+html.tema-claro .palco-topo,html.tema-claro .palco-area{background:transparent}
+html.tema-claro .palco-area{background:radial-gradient(600px 400px at 70% 20%, rgba(109,94,252,.06), transparent 60%), #dfe4f2}
+html.tema-claro .aviso-trava{background:rgba(255,180,84,.14)}
+html.tema-claro .gal-item,html.tema-claro .modelo-bloco{background:#fff}
+/* arraste da lista de camadas */
+.item-camada.arrastando{opacity:.45;outline:1.5px dashed var(--acc1)}
+.item-camada{cursor:grab}
+
 </style>
 </head>
 <body>
@@ -472,11 +514,17 @@ body.pii.pii-fechado .layout{top:var(--topoH,61px)}
     <button class="btn btn-icone" id="btnResetar" title="Começar do zero (apaga tudo)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
     </button>
+    <button class="btn btn-icone" id="btnTema" title="Tema claro / escuro">🌙</button>
+    <div class="seg" id="segEditor" title="Dois editores independentes: 1 horizontal (TV deitada) e 2 vertical (totem/TV em pé)">
+      <button data-ed="h" class="ativa" type="button">1 ▭</button>
+      <button data-ed="v" type="button">2 ▯</button>
+    </div>
     <button class="btn" id="btnTelas">🖥️ <span class="txt">Telas</span></button>
     <button class="btn" id="btnPlayers">📺 <span class="txt">Players</span></button>
     <button class="btn" id="btnNuvem">☁️ <span class="txt">Conectar</span></button>
     <button class="btn btn-icone" id="btnRebootTV" title="Reiniciar a TV: ela recarrega a página em até ~10 segundos (use quando uma imagem travar e não voltar)">🔄 <span class="txt">Reiniciar TV</span></button>
     <button class="btn btn-trava" id="btnTrava"></button>
+    <button class="btn" id="btnPostar" title="Postar a programação nas telas: escolha a loja (unidade) e o código da tela">📤 <span class="txt">Postar</span></button>
     <button class="btn btn-primario" id="btnTV">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="7 4 20 12 7 20"/></svg>
       <span class="txt">Prévia</span>
@@ -3084,6 +3132,7 @@ function capaDeVideo(cab){
 function criarPlayerYoutube(cab,ids,ops){
   ops=ops||{};
   const capa=ops.capa;
+  const semSom=ops.mudo!==false; /* opção da camada: “Iniciar sem som” desligado = toca com áudio */
   const lista=ids.length>1?ids.slice(1).join(','):ids[0];
   const alvo=document.createElement('div');
   alvo.style.cssText='position:absolute;inset:0;width:100%;height:100%';
@@ -3091,9 +3140,9 @@ function criarPlayerYoutube(cab,ids,ops){
   ytApi().then(()=>{
     let tocou=false;
     const pl=new YT.Player(alvo,{videoId:ids[0],
-      playerVars:{autoplay:1,mute:1,controls:0,playsinline:1,rel:0,modestbranding:1,playlist:lista},
+      playerVars:{autoplay:1,mute:semSom?1:0,controls:0,playsinline:1,rel:0,modestbranding:1,playlist:lista},
       events:{
-        onReady:()=>{ try{ pl.setLoop(true); pl.setPlaybackQuality('hd720'); pl.playVideo(); }catch(e){} },
+        onReady:()=>{ try{ pl.setLoop(true); pl.setPlaybackQuality('hd720'); pl.playVideo(); if(!semSom){ pl.unMute(); pl.setVolume(100); } }catch(e){} },
         onStateChange:e=>{
           if(e.data===YT.PlayerState.PLAYING){ tocou=true; if(capa) capa.tocando(); }
           else if(e.data===YT.PlayerState.BUFFERING){ tocou=true; if(capa) capa.espera(); }
@@ -3103,6 +3152,9 @@ function criarPlayerYoutube(cab,ids,ops){
           }
         }
       }});
+    /* camada com som: o navegador só libera o áudio depois de um toque —
+       fica registrado e a TV destrava no primeiro toque/tela cheia */
+    if(!semSom) registrarAudio(()=>{ try{ pl.unMute(); pl.setVolume(100); }catch(e){} });
     /* YouTube não começou (alguns navegadores travam o autoplay): tenta de
        novo aos 9 s e, se nada acontecer até 15 s, tira a capa — tela preta
        presa seria pior que a bolinha */
@@ -3111,7 +3163,7 @@ function criarPlayerYoutube(cab,ids,ops){
     if(ops.limpezas) ops.limpezas.push(()=>{ clearTimeout(tm9); clearTimeout(tm15); try{ pl.destroy(); }catch(e){} });
   }).catch(()=>{
     /* API não chegou: iframe simples (como era antes) */
-    alvo.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(ids[0])}?autoplay=1&mute=1&loop=1&playlist=${esc(lista)}&controls=0&modestbranding=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    alvo.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(ids[0])}?autoplay=1&mute=${semSom?1:0}&loop=1&playlist=${esc(lista)}&controls=0&modestbranding=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
     const sai=()=>{ if(capa) capa.tocando(); };
     const ifr=alvo.querySelector('iframe');
     ifr.onload=sai;
@@ -3120,6 +3172,14 @@ function criarPlayerYoutube(cab,ids,ops){
     if(ops.aoNoApi) ops.aoNoApi();
   });
 }
+
+/* áudio dos vídeos: camadas com som ficam registradas aqui; o navegador
+   bloqueia o som do autoplay até o primeiro toque — a TV chama
+   destravarAudio() no primeiro toque/tela cheia e todos os players com
+   áudio liberam o som de uma vez */
+const listaAudio=[];
+function registrarAudio(fn){ listaAudio.push(fn); }
+function destravarAudio(){ listaAudio.splice(0).forEach(fn=>{ try{ fn(); }catch(e){} }); }
 
 /* vários vídeos na mesma camada: dois <video> alternados.
    O próximo já carrega em segundo plano enquanto o atual roda —
@@ -3138,6 +3198,8 @@ function montarSequenciaVideos(el,urls,c){
   function tocarEm(v,u){
     v.src=u; v.loop=false; v.muted=mudo;
     const p=v.play&&v.play(); if(p&&p.catch) p.catch(()=>{});
+    /* vídeo com som: registra para o primeiro toque da TV destravar */
+    if(!mudo) registrarAudio(()=>{ try{ v.muted=false; const q=v.play&&v.play(); if(q&&q.catch) q.catch(()=>{}); }catch(e){} });
   }
   function trocar(){
     const u=urls[idx];
@@ -3162,7 +3224,7 @@ function montarSequenciaVideos(el,urls,c){
     /* YouTube pela API oficial, com capa de carregamento: sem bolinha girando;
        ao terminar, sai da capa e vai para o próximo vídeo da sequência */
     mostra.style.display='none';
-    criarPlayerYoutube(cab,[youtubeId(u)],{capa,limpezas,
+    criarPlayerYoutube(cab,[youtubeId(u)],{capa,limpezas,mudo,
       aoFim:()=>{ idx=(idx+1)%urls.length; trocar(); },
       aoNoApi:()=>{
         const tm=setTimeout(()=>{ idx=(idx+1)%urls.length; trocar(); },30000);
@@ -3295,12 +3357,13 @@ function montarConteudo(cam,el,kiosk){
            carregamento — sem a bolinha girando na tela */
         el.innerHTML='<div class="tv-video"></div>';
         const capa=capaDeVideo(el.querySelector('.tv-video'));
-        criarPlayerYoutube(el.querySelector('.tv-video'),ids,{capa});
+        criarPlayerYoutube(el.querySelector('.tv-video'),ids,{capa,mudo:c.mudo!==false});
         break;
       }
       if(urls.length===1){
         el.innerHTML=`<div class="tv-video"><video src="${esc(urls[0])}" autoplay loop playsinline ${c.mudo!==false?'muted':''} style="object-fit:${enquadramentoVideo(c)}"></video></div>`;
         const v=el.querySelector('video');
+        if(c.mudo===false) registrarAudio(()=>{ try{ v.muted=false; const q=v.play&&v.play(); if(q&&q.catch) q.catch(()=>{}); }catch(e){} });
         /* capa preta no lugar da bolinha de carregamento do navegador */
         const capa=capaDeVideo(el.querySelector('.tv-video'));
         v.addEventListener('playing',capa.tocando);
@@ -4158,7 +4221,27 @@ function iniciarSupabase(){
   if(lerHashAcesso()) return;
   carregarCredNuvem();
   if(supaCred.url&&supaCred.key){ conectarNuvem('auto'); }
-  else atualizarPillNuvem('local');
+  else { tentarNuvemArquivo(); atualizarPillNuvem('local'); }
+}
+
+/* ---------- NUVEM AUTOMÁTICA (neonplay-nuvem.json) ----------
+   O administrador grava o endereço e a chave do projeto Supabase neste
+   arquivo (junto dos arquivos do app). Assim o player abre só pelo
+   endereço do servidor e aparece logo o código de 6 dígitos para parear
+   no painel — sem link do painel e sem digitar chave. Com os valores de
+   exemplo (SEU_SUPABASE_AQUI) ele não conecta: mostra "sem conexão" e
+   segue funcionando pelo link do painel. */
+async function tentarNuvemArquivo(){
+  try{
+    const r=await fetch('neonplay-nuvem.json',{cache:'no-store'});
+    if(!r.ok) return;
+    const j=await r.json();
+    const u=String((j&&j.url)||''), k=String((j&&j.key)||'');
+    if(!/^https?:\/\/.+/.test(u)||!k||/SEU_|SUA_|XXXX/i.test(u+k)) return;
+    supaCred={url:normalizarURL(u),key:k};
+    try{ localStorage.setItem(LS_NP_SUPA,JSON.stringify(supaCred)); }catch(e){}
+    conectarNuvem('auto');
+  }catch(e){ /* arquivo ausente ou aberto por file:// : segue sem nuvem */ }
 }
 
 /* PWA: registra o service worker quando servido por http(s).
@@ -4356,11 +4439,54 @@ function salvar(){
   tmSalvo=setTimeout(()=>{
     try{ localStorage.setItem(LS, JSON.stringify(S)); }
     catch(e){ aviso('⚠️ Armazenamento do navegador cheio — prefira links de imagem em vez de arquivos grandes.'); }
+    editorGravarSlot(); /* o estado vai também para o slot do editor ativo (1 ou 2) */
     statusPill.classList.remove('salvando');
     atualizarCenaUI();
     sincNuvem();
     atualizarPillNuvem(nuvemOk?'ok':'local');
   },350);
+}
+
+/* ---------- tema claro / escuro (só o painel: a TV fica sempre escura) ---------- */
+const LS_TEMA='neonplay_tema';
+function temaAtual(){ try{ return localStorage.getItem(LS_TEMA)==='claro'?'claro':'escuro'; }catch(e){ return 'escuro'; } }
+function temaAplicar(t){
+  document.documentElement.classList.toggle('tema-claro',t==='claro');
+  const b=$('#btnTema');
+  if(b){ b.textContent=t==='claro'?'☀️':'🌙'; b.title=t==='claro'?'Mudar para o tema escuro':'Mudar para o tema claro'; }
+}
+temaAplicar(temaAtual());
+
+/* ---------- EDITOR 1 (Horizontal) e EDITOR 2 (Vertical) ----------
+   Dois espaços independentes de edição, cada um com o próprio formato,
+   fundo e camadas. Trocar salva o atual na hora e abre o outro — bom para
+   montar a programação da TV deitada e a do totem/TV em pé separadamente. */
+const LS_EDSLOT='neonplay_editor_slot';
+const LS_EDH='neonplay_editor_h';
+const LS_EDV='neonplay_editor_v';
+function editorSlot(){ try{ return localStorage.getItem(LS_EDSLOT)==='v'?'v':'h'; }catch(e){ return 'h'; } }
+function editorChave(slot){ return slot==='v'?LS_EDV:LS_EDH; }
+function editorGravarSlot(){
+  try{ localStorage.setItem(editorChave(editorSlot()),
+    JSON.stringify({orientacao:S.orientacao,fundo:S.fundo,camadas:S.camadas})); }catch(e){}
+}
+function editorAbrir(slot){
+  if(slot===editorSlot()){ atualizarSegEditor(); return; }
+  editorGravarSlot();
+  let d=null;
+  try{ d=JSON.parse(localStorage.getItem(editorChave(slot))); }catch(e){}
+  if(!d||!Array.isArray(d.camadas)) d={orientacao:slot==='v'?'vertical':'horizontal',fundo:'#05070f',camadas:[]};
+  try{ localStorage.setItem(LS_EDSLOT,slot); }catch(e){}
+  S=migrarDados({v:1,orientacao:normOrient(d.orientacao),fundo:d.fundo||'#05070f',camadas:d.camadas});
+  selId=null;
+  atualizarFormatoUI(); encaixarPalco(); renderTudo(); atualizarSegEditor();
+  salvar();
+  aviso(slot==='v'
+    ? '✏️ Editor 2 (Vertical) aberto — espaço separado do Editor 1 (o que você fez no 1 continua guardado).'
+    : '✏️ Editor 1 (Horizontal) aberto — espaço separado do Editor 2 (o que você fez no 2 continua guardado).');
+}
+function atualizarSegEditor(){
+  $$('#segEditor button').forEach(b=>b.classList.toggle('ativa',b.dataset.ed===editorSlot()));
 }
 
 /* ganchos do Supabase */
@@ -4595,6 +4721,7 @@ function renderLista(){
     const item=document.createElement('div');
     item.className='item-camada'+(selId===cam.id?' ativa':'')+(cam.travada?' item-travada':'');
     item.dataset.id=cam.id;
+    item.draggable=true; /* arraste a linha para reordenar (frente/trás do palco) */
     item.innerHTML=`
       <span class="item-emoji">${TIPOS[cam.tipo]?.emoji||'▫️'}</span>
       <span class="item-nome">${esc(cam.nome)}</span>
@@ -4892,6 +5019,10 @@ function renderProps(){
       <button class="btn alinhar-btn" data-cmd="align-topo">⇧ Topo</button>
       <button class="btn alinhar-btn" data-cmd="align-meio">↕ Meio</button>
       <button class="btn alinhar-btn" data-cmd="align-baixo">⇩ Baixo</button>
+    </div>`+
+    `<div class="linha2">
+      <button class="btn" data-cmd="rot-menos" title="Girar 90° para a esquerda">↺ Girar 90°</button>
+      <button class="btn" data-cmd="rot-mais" title="Girar 90° para a direita">↻ Girar 90°</button>
     </div>`+
     `<div class="acoes-linha"><button class="btn" data-cmd="align-tela">⛶ Ocupar a tela toda</button></div>`);
   html+=grupo('Fundo e cantos',
@@ -5214,6 +5345,15 @@ function comandoProps(cmd,btn){
     if(j>=0) ag.dias.splice(j,1); else ag.dias.push(i);
     salvar(); renderProps();
   }
+  else if(cmd==='rot-mais'||cmd==='rot-menos'){
+    /* girar rápido em passos de 90° (texto, letreiro, imagem, vídeo…) */
+    if(!cam) return;
+    let r=(cam.rot||0)+(cmd==='rot-mais'?90:-90);
+    if(r>180) r-=360;
+    if(r<-180) r+=360;
+    cam.rot=r;
+    substituirEl(cam); renderProps(); salvar();
+  }
   else if(cmd==='vid-cima'||cmd==='vid-baixo'){
     if(!cam) return;
     const i=parseInt(btn.dataset.i,10);
@@ -5284,8 +5424,7 @@ function pedirVideo(cb){
 }
 
 /* arrastar para reordenar a lista de vídeos da camada */
-function ligarVidDrag(){
-  const corpo=$('#propsCorpo');
+function ligarVidDrag(){  const corpo=$('#propsCorpo');
   let arr=null;
   corpo.addEventListener('dragstart',e=>{
     const r=e.target.closest('.vid-row');
@@ -5320,6 +5459,43 @@ function ligarVidDrag(){
   };
   corpo.addEventListener('drop',e=>{ if(arr){ e.preventDefault(); soltar(); } });
   corpo.addEventListener('dragend',soltar);
+}
+
+/* arrastar as LINHAS DA LISTA DE CAMADAS para reordenar: mova uma camada
+   para onde quiser — o topo da lista é a frente do palco (a lista mostra
+   de trás pra frente, então a nova ordem é o DOM invertido) */
+function ligarListaDrag(){
+  const cx=$('#listaCamadas');
+  let arr=null;
+  cx.addEventListener('dragstart',e=>{
+    const it=e.target.closest('.item-camada');
+    if(!it||abaAtual==='favoritas') return;
+    arr=it; it.classList.add('arrastando');
+    if(e.dataTransfer){ e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain','cm'); }catch(err){} }
+  });
+  cx.addEventListener('dragover',e=>{
+    if(!arr) return;
+    const it=e.target.closest('.item-camada');
+    if(it&&it!==arr){
+      e.preventDefault();
+      const rect=it.getBoundingClientRect();
+      const antes=(e.clientY<rect.top+rect.height/2);
+      cx.insertBefore(arr,antes?it:it.nextSibling);
+    }
+  });
+  const soltar=()=>{
+    if(!arr) return;
+    arr.classList.remove('arrastando'); arr=null;
+    const ids=Array.from(cx.querySelectorAll('.item-camada')).map(el=>el.dataset.id).reverse();
+    const nova=ids.map(id=>S.camadas.find(c=>c.id===id)).filter(Boolean);
+    if(nova.length===S.camadas.length&&nova.some((c,i)=>c!==S.camadas[i])){
+      S.camadas=nova;
+      renderPalco(); renderLista(); renderProps(); salvar();
+      aviso('↕️ Ordem das camadas atualizada — no palco, a primeira da lista fica na frente.');
+    }
+  };
+  cx.addEventListener('drop',e=>{ if(arr){ e.preventDefault(); soltar(); } });
+  cx.addEventListener('dragend',soltar);
 }
 
 /* ---------- modelos prontos de letreiro ---------- */
@@ -6466,6 +6642,64 @@ function modalCatalogo(){
   `,true);
 }
 
+/* ---------- POSTAR: escolher o que vai ao ar e em quais telas ----------
+   Agrupa por unidade/loja, mostra o código da tela (4 letras do
+   identificador) e o status; publica na hora pelo pareamento existente. */
+function modalPostar(){
+  if(!nuvemOk){ aviso('⚠️ Conecte o painel ao Supabase (☁️) para postar nas telas.'); return; }
+  const cenas=Object.keys(telasMap()).sort();
+  const opcoesCena=['<option value="__editor">⭐ O que está no editor agora (grava como “Postar …”)</option>']
+    .concat(cenas.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`)).join('');
+  abrirModal(`
+    <h3>📤 Postar nas telas</h3>
+    <p>Escolha <b>o que</b> vai ao ar e <b>onde</b> postar — por loja (unidade) e código da tela. A TV muda em segundos, sem pendrive e sem deslocamento.</p>
+    <div class="campo"><label>O que postar</label><select id="poCena">${opcoesCena}</select></div>
+    <div class="campo" style="margin-top:8px"><label>Nome da cena (quando for do editor)</label><input type="text" id="poNome" placeholder="Ex.: Promoção da Irani — dezembro"></div>
+    <div class="grupo" style="margin-top:10px"><div id="poTvs">Carregando telas…</div></div>
+    <div class="acoes-linha" style="margin-top:12px"><button class="btn btn-primario" id="poBtn">📤 Postar nas telas selecionadas</button></div>
+    <div class="nota" id="poMsg" style="margin-top:8px"></div>
+    <div class="nota">Tela com ⏳ ainda está na espera do pareamento (código de 6 dígitos na TV) — pode postar mesmo assim: quando parear, já entra com este conteúdo.</div>
+  `,true);
+  const renderTvs=async()=>{
+    let tvs=[];
+    try{ tvs=await nuvemTvsCarregar(); }
+    catch(e){ $('#poTvs').innerHTML='<div class="nota">⚠️ Não consegui ler as telas — rode o <b>supabase-neonplay.sql</b> atualizado (cria a tabela neon_tvs).</div>'; return; }
+    if(!tvs.length){ $('#poTvs').innerHTML='<div class="nota">Nenhuma tela ainda. Abra o player no aparelho da TV e pareie pelo código em <b>🖥️ Telas</b>.</div>'; return; }
+    const agora=Date.now();
+    const unidades=[...new Set(tvs.map(t=>t.unidade||'Sem unidade'))];
+    $('#poTvs').innerHTML=unidades.map(u=>`
+      <div class="po-unid"><b>🏬 ${esc(u)}</b></div>
+      ${tvs.filter(t=>(t.unidade||'Sem unidade')===u).map(t=>{
+        const on=t.online_em&&(agora-new Date(t.online_em).getTime())<90000;
+        const situ=on?'conectada':(t.codigo?'aguardando parear · código '+esc(t.codigo):'desconectada');
+        return `<label class="tv-linha" style="cursor:pointer">
+          <input type="checkbox" class="po-tv" value="${esc(t.id)}" style="width:auto">
+          <span class="tv-dot">${on?'🟢':(t.codigo?'⏳':'🔴')}</span>
+          <div class="tv-info"><b>${esc(t.nome||'(sem nome)')} · tela ${esc(String(t.id).slice(-4).toUpperCase())}</b><span>${situ} · no ar: ${esc(t.cena||'ao vivo')}</span></div>
+        </label>`; }).join('')}`).join('');
+  };
+  renderTvs();
+  $('#poBtn').addEventListener('click',async b=>{
+    const bot=b.currentTarget; /* currentTarget morre depois do 1º await: guarda o botão */
+    const escolhidas=[...document.querySelectorAll('.po-tv:checked')].map(x=>x.value);
+    const msg=$('#poMsg');
+    if(!escolhidas.length){ msg.textContent='⚠️ Marque pelo menos uma tela para postar.'; return; }
+    bot.disabled=true;
+    let cena=$('#poCena').value;
+    try{
+      if(cena==='__editor'){
+        cena=($('#poNome').value||'').trim()||('Postar '+new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}));
+        if(!cenaGravarComo(cena)) throw new Error('Dê um nome para a cena.');
+      }
+      for(const id of escolhidas) await nuvemTvGravar({id,cena});
+      msg.innerHTML='✅ Postado em '+escolhidas.length+(escolhidas.length>1?' telas':' tela')+' — atualiza no aparelho em segundos.';
+      aviso('📤 Postado! '+(escolhidas.length>1?escolhidas.length+' telas':'1 tela')+' agora mostra “'+cena+'”.');
+      await renderTvs();
+    }catch(e){ msg.textContent='⚠️ '+e.message; }
+    bot.disabled=false;
+  });
+}
+
 function modalConexao(){
   abrirModal(`
     <h3>☁️ Conectar ao Supabase</h3>
@@ -6568,6 +6802,13 @@ function ligarEventos(){
   $('#btnNuvem').addEventListener('click',modalConexao);
   $('#btnTelas').addEventListener('click',modalTelas);
   $('#btnPlayers').addEventListener('click',modalCatalogo);
+  $('#btnPostar').addEventListener('click',modalPostar);
+  $('#btnTema').addEventListener('click',()=>{
+    const t=temaAtual()==='claro'?'escuro':'claro';
+    try{ localStorage.setItem(LS_TEMA,t); }catch(e){}
+    temaAplicar(t);
+  });
+  $$('#segEditor button').forEach(b=>b.addEventListener('click',()=>editorAbrir(b.dataset.ed)));
   /* botão "Reiniciar TV": manda um comando pela nuvem; a TV recarrega a
      página sozinha no ciclo de 7 segundos (resolve quando uma imagem ou
      vídeo travou e não voltou) */
@@ -6589,6 +6830,8 @@ function ligarEventos(){
   ligarArraste();
   ligarTeclado();
   ligarVidDrag();
+  ligarListaDrag();
+  atualizarSegEditor();
   ligarPII();
 }
 

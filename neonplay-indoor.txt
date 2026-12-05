@@ -2765,6 +2765,7 @@ function capaDeVideo(cab){
 function criarPlayerYoutube(cab,ids,ops){
   ops=ops||{};
   const capa=ops.capa;
+  const semSom=ops.mudo!==false; /* opção da camada: “Iniciar sem som” desligado = toca com áudio */
   const lista=ids.length>1?ids.slice(1).join(','):ids[0];
   const alvo=document.createElement('div');
   alvo.style.cssText='position:absolute;inset:0;width:100%;height:100%';
@@ -2772,9 +2773,9 @@ function criarPlayerYoutube(cab,ids,ops){
   ytApi().then(()=>{
     let tocou=false;
     const pl=new YT.Player(alvo,{videoId:ids[0],
-      playerVars:{autoplay:1,mute:1,controls:0,playsinline:1,rel:0,modestbranding:1,playlist:lista},
+      playerVars:{autoplay:1,mute:semSom?1:0,controls:0,playsinline:1,rel:0,modestbranding:1,playlist:lista},
       events:{
-        onReady:()=>{ try{ pl.setLoop(true); pl.setPlaybackQuality('hd720'); pl.playVideo(); }catch(e){} },
+        onReady:()=>{ try{ pl.setLoop(true); pl.setPlaybackQuality('hd720'); pl.playVideo(); if(!semSom){ pl.unMute(); pl.setVolume(100); } }catch(e){} },
         onStateChange:e=>{
           if(e.data===YT.PlayerState.PLAYING){ tocou=true; if(capa) capa.tocando(); }
           else if(e.data===YT.PlayerState.BUFFERING){ tocou=true; if(capa) capa.espera(); }
@@ -2784,6 +2785,9 @@ function criarPlayerYoutube(cab,ids,ops){
           }
         }
       }});
+    /* camada com som: o navegador só libera o áudio depois de um toque —
+       fica registrado e a TV destrava no primeiro toque/tela cheia */
+    if(!semSom) registrarAudio(()=>{ try{ pl.unMute(); pl.setVolume(100); }catch(e){} });
     /* YouTube não começou (alguns navegadores travam o autoplay): tenta de
        novo aos 9 s e, se nada acontecer até 15 s, tira a capa — tela preta
        presa seria pior que a bolinha */
@@ -2792,7 +2796,7 @@ function criarPlayerYoutube(cab,ids,ops){
     if(ops.limpezas) ops.limpezas.push(()=>{ clearTimeout(tm9); clearTimeout(tm15); try{ pl.destroy(); }catch(e){} });
   }).catch(()=>{
     /* API não chegou: iframe simples (como era antes) */
-    alvo.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(ids[0])}?autoplay=1&mute=1&loop=1&playlist=${esc(lista)}&controls=0&modestbranding=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    alvo.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(ids[0])}?autoplay=1&mute=${semSom?1:0}&loop=1&playlist=${esc(lista)}&controls=0&modestbranding=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
     const sai=()=>{ if(capa) capa.tocando(); };
     const ifr=alvo.querySelector('iframe');
     ifr.onload=sai;
@@ -2801,6 +2805,14 @@ function criarPlayerYoutube(cab,ids,ops){
     if(ops.aoNoApi) ops.aoNoApi();
   });
 }
+
+/* áudio dos vídeos: camadas com som ficam registradas aqui; o navegador
+   bloqueia o som do autoplay até o primeiro toque — a TV chama
+   destravarAudio() no primeiro toque/tela cheia e todos os players com
+   áudio liberam o som de uma vez */
+const listaAudio=[];
+function registrarAudio(fn){ listaAudio.push(fn); }
+function destravarAudio(){ listaAudio.splice(0).forEach(fn=>{ try{ fn(); }catch(e){} }); }
 
 /* vários vídeos na mesma camada: dois <video> alternados.
    O próximo já carrega em segundo plano enquanto o atual roda —
@@ -2819,6 +2831,8 @@ function montarSequenciaVideos(el,urls,c){
   function tocarEm(v,u){
     v.src=u; v.loop=false; v.muted=mudo;
     const p=v.play&&v.play(); if(p&&p.catch) p.catch(()=>{});
+    /* vídeo com som: registra para o primeiro toque da TV destravar */
+    if(!mudo) registrarAudio(()=>{ try{ v.muted=false; const q=v.play&&v.play(); if(q&&q.catch) q.catch(()=>{}); }catch(e){} });
   }
   function trocar(){
     const u=urls[idx];
@@ -2843,7 +2857,7 @@ function montarSequenciaVideos(el,urls,c){
     /* YouTube pela API oficial, com capa de carregamento: sem bolinha girando;
        ao terminar, sai da capa e vai para o próximo vídeo da sequência */
     mostra.style.display='none';
-    criarPlayerYoutube(cab,[youtubeId(u)],{capa,limpezas,
+    criarPlayerYoutube(cab,[youtubeId(u)],{capa,limpezas,mudo,
       aoFim:()=>{ idx=(idx+1)%urls.length; trocar(); },
       aoNoApi:()=>{
         const tm=setTimeout(()=>{ idx=(idx+1)%urls.length; trocar(); },30000);
@@ -2976,12 +2990,13 @@ function montarConteudo(cam,el,kiosk){
            carregamento — sem a bolinha girando na tela */
         el.innerHTML='<div class="tv-video"></div>';
         const capa=capaDeVideo(el.querySelector('.tv-video'));
-        criarPlayerYoutube(el.querySelector('.tv-video'),ids,{capa});
+        criarPlayerYoutube(el.querySelector('.tv-video'),ids,{capa,mudo:c.mudo!==false});
         break;
       }
       if(urls.length===1){
         el.innerHTML=`<div class="tv-video"><video src="${esc(urls[0])}" autoplay loop playsinline ${c.mudo!==false?'muted':''} style="object-fit:${enquadramentoVideo(c)}"></video></div>`;
         const v=el.querySelector('video');
+        if(c.mudo===false) registrarAudio(()=>{ try{ v.muted=false; const q=v.play&&v.play(); if(q&&q.catch) q.catch(()=>{}); }catch(e){} });
         /* capa preta no lugar da bolinha de carregamento do navegador */
         const capa=capaDeVideo(el.querySelector('.tv-video'));
         v.addEventListener('playing',capa.tocando);
@@ -3839,7 +3854,27 @@ function iniciarSupabase(){
   if(lerHashAcesso()) return;
   carregarCredNuvem();
   if(supaCred.url&&supaCred.key){ conectarNuvem('auto'); }
-  else atualizarPillNuvem('local');
+  else { tentarNuvemArquivo(); atualizarPillNuvem('local'); }
+}
+
+/* ---------- NUVEM AUTOMÁTICA (neonplay-nuvem.json) ----------
+   O administrador grava o endereço e a chave do projeto Supabase neste
+   arquivo (junto dos arquivos do app). Assim o player abre só pelo
+   endereço do servidor e aparece logo o código de 6 dígitos para parear
+   no painel — sem link do painel e sem digitar chave. Com os valores de
+   exemplo (SEU_SUPABASE_AQUI) ele não conecta: mostra "sem conexão" e
+   segue funcionando pelo link do painel. */
+async function tentarNuvemArquivo(){
+  try{
+    const r=await fetch('neonplay-nuvem.json',{cache:'no-store'});
+    if(!r.ok) return;
+    const j=await r.json();
+    const u=String((j&&j.url)||''), k=String((j&&j.key)||'');
+    if(!/^https?:\/\/.+/.test(u)||!k||/SEU_|SUA_|XXXX/i.test(u+k)) return;
+    supaCred={url:normalizarURL(u),key:k};
+    try{ localStorage.setItem(LS_NP_SUPA,JSON.stringify(supaCred)); }catch(e){}
+    conectarNuvem('auto');
+  }catch(e){ /* arquivo ausente ou aberto por file:// : segue sem nuvem */ }
 }
 
 /* PWA: registra o service worker quando servido por http(s).
@@ -4004,7 +4039,7 @@ async function supaUploadArquivo(blob,tipo){
 
 /* carimbo de versão: aparece no cantinho da TV (NeonPlay Indoor · v…)
    para conferir se o arquivo novo já está no ar */
-const NEONPLAY_VER='2026-12-05a';
+const NEONPLAY_VER='2026-12-05b';
 window.NEONPLAY_VER=NEONPLAY_VER;
 (function(){ const v=document.getElementById('inVersao'); if(v) v.textContent=' · v'+NEONPLAY_VER; })();
 
@@ -4055,11 +4090,16 @@ let tvCodigo=tvCodigoNovo();
 function mostrarParear(){
   const box=$('#inParear');
   if(!box) return;
-  const quer=nuvemOk&&!tvPareada&&!parearPulou;
+  /* o código aparece SEMPRE que este aparelho ainda não tem tela — mesmo
+     antes de conectar: quem chega na TV vê o número e vai digitar no painel.
+     A linha de baixo explica o estado da conexão. */
+  const quer=!tvPareada&&!parearPulou;
   box.classList.toggle('no-ar',quer);
   if(quer){
     $('#inParearCodigo').textContent=tvCodigo;
-    $('#inParearDica').textContent='Aguardando o painel parear este código…';
+    $('#inParearDica').textContent=nuvemOk
+      ? 'Aguardando o painel parear este código…'
+      : 'Conectando à nuvem… (configure neonplay-nuvem.json ou abra pelo link do painel)';
   }
 }
 
@@ -4473,7 +4513,7 @@ function alternarTelaCheia(){
   if(document.fullscreenElement){ document.exitFullscreen().catch(()=>{}); return; }
   const el=document.documentElement;
   if(!el.requestFullscreen) return;
-  el.requestFullscreen().then(travarOrientacaoTv).catch(()=>{});
+  el.requestFullscreen().then(()=>{ travarOrientacaoTv(); destravarAudio(); }).catch(()=>{});
 }
 
 /* cursor e controles somem depois de 4 s sem mouse */
@@ -4510,7 +4550,12 @@ function initIndoor(){
   tickAgendas();
   window.addEventListener('mousemove',acordouIndoor);
   window.addEventListener('pointerdown',acordouIndoor);
+  /* primeiro toque na TV (ou na tela cheia) libera o som dos vídeos com áudio */
+  const audioUmaVez=()=>{ destravarAudio(); document.removeEventListener('pointerdown',audioUmaVez); document.removeEventListener('keydown',audioUmaVez); };
+  document.addEventListener('pointerdown',audioUmaVez);
+  document.addEventListener('keydown',audioUmaVez);
   acordouIndoor();
+  mostrarParear();
   renderTelasTv();
   iniciarPollLocal();
   registrarServiceWorker();
