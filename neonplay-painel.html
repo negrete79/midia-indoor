@@ -3061,7 +3061,7 @@ function criarPlayerYoutube(cab,ids,ops){
     const pl=new YT.Player(alvo,{videoId:ids[0],
       playerVars:{autoplay:1,mute:1,controls:0,playsinline:1,rel:0,modestbranding:1,playlist:lista},
       events:{
-        onReady:()=>{ try{ pl.setLoop(true); pl.playVideo(); }catch(e){} },
+        onReady:()=>{ try{ pl.setLoop(true); pl.setPlaybackQuality('hd720'); pl.playVideo(); }catch(e){} },
         onStateChange:e=>{
           if(e.data===YT.PlayerState.PLAYING){ tocou=true; if(capa) capa.tocando(); }
           else if(e.data===YT.PlayerState.BUFFERING){ tocou=true; if(capa) capa.espera(); }
@@ -4235,11 +4235,13 @@ function sincTelas(){
   tmTelas=setTimeout(()=>{ sincTelasAgora().catch(()=>{}); },800);
 }
 
-/* upload de imagem para o Storage do Supabase (painel) */
-async function supaUploadArquivo(blob){
+/* upload de imagem para o Storage do Supabase (painel).
+   tipo 'image/png' = logo sem fundo: a transparência fica preservada */
+async function supaUploadArquivo(blob,tipo){
+  const png=tipo==='image/png';
   if(!supaCli) await criarClienteSupa();
-  const caminho='img-'+Date.now()+'-'+Math.random().toString(16).slice(2,8)+'.jpg';
-  const up=await supaCli.storage.from('neonplay-imagens').upload(caminho,blob,{contentType:'image/jpeg',cacheControl:'31536000'});
+  const caminho='img-'+Date.now()+'-'+Math.random().toString(16).slice(2,8)+(png?'.png':'.jpg');
+  const up=await supaCli.storage.from('neonplay-imagens').upload(caminho,blob,{contentType:png?'image/png':'image/jpeg',cacheControl:'31536000'});
   if(up.error) throw traduzErroSupa(up.error);
   return supaCli.storage.from('neonplay-imagens').getPublicUrl(caminho).data.publicUrl;
 }
@@ -4859,13 +4861,14 @@ function renderProps(){
     html+=grupo(`Imagens (${imgs.length})`,
       imgs.map((u,i)=>`<div class="mini-img"><img src="${esc(u)}" alt=""><span class="mi-url">${esc(u)}</span><button class="icone-btn perigo" data-cmd="rmimg" data-i="${i}" title="Remover">${ICO.lixo}</button></div>`).join('')+
       `<input type="text" data-p="__imgurl" placeholder="Cole o link de uma imagem (https://…)" style="background:rgba(8,12,26,.72);border:1px solid var(--borda);border-radius:9px;color:var(--texto);padding:8px 10px;font-size:12.5px;width:100%">`+
-      `<div class="acoes-linha"><button class="btn" data-cmd="addimgurl">🔗 Adicionar link</button><button class="btn" data-cmd="addimgarq">📁 Enviar arquivo</button></div>`);
+      `<div class="acoes-linha"><button class="btn" data-cmd="addimgurl">🔗 Adicionar link</button><button class="btn" data-cmd="addimgarq">📁 Enviar arquivo</button></div>`+
+      '<div class="nota">Também aceita PNG sem fundo para logo — a transparência fica preservada.</div>');
   }
   if(cam.tipo==='imagem'){
     html+=grupo('Imagem',campoTxt('conteudo.url','Link da imagem',c.url,'c','placeholder="https://…"')+
       campoSel('conteudo.ajuste','Enquadramento',c.ajuste||'cobrir',[['cobrir','Cobrir tela'],['conter','Imagem inteira']])+
       `<div class="acoes-linha"><button class="btn" data-cmd="subimgarq">📁 Enviar arquivo</button></div>`+
-      '<div class="nota">Arquivos são comprimidos e, com o Supabase conectado, enviados para a nuvem automaticamente.</div>');
+      '<div class="nota">Arquivos são comprimidos e, com o Supabase conectado, enviados para a nuvem automaticamente. Aceita PNG sem fundo para logo: a transparência é preservada na TV.</div>');
   }
   if(cam.tipo==='video'){
     const vids=videosDe(c);
@@ -5478,7 +5481,9 @@ function ligarGaleria(){
   if(cx.querySelector('.lt-efeito-digitar')) animarDigitar($('#modalCaixa'));
 }
 
-/* upload de imagem: comprime e, se conectado, envia ao Supabase */
+/* upload de imagem: comprime e, se conectado, envia ao Supabase.
+   PNG sem fundo (logo) é preservado: quando a imagem tem transparência ela
+   continua em PNG (com alfa); foto comum segue em JPEG (arquivo menor) */
 function lerImagemComprimida(file,cb){
   const img=new Image();
   const url=URL.createObjectURL(file);
@@ -5488,11 +5493,21 @@ function lerImagemComprimida(file,cb){
     const w=Math.max(1,Math.round(img.width*fator)), h=Math.max(1,Math.round(img.height*fator));
     const cv=document.createElement('canvas');
     cv.width=w; cv.height=h;
-    cv.getContext('2d').drawImage(img,0,0,w,h);
+    const g=cv.getContext('2d');
+    g.drawImage(img,0,0,w,h);
     URL.revokeObjectURL(url);
-    const dataURL=cv.toDataURL('image/jpeg',.85);
-    try{ cv.toBlob(b=>cb(dataURL,b),'image/jpeg',.85); }
-    catch(e){ cb(dataURL,null); }
+    /* transparência? só PNG/WEBP podem ter — se tiver algum pixel semi
+       ou totalmente transparente, mantém o formato PNG */
+    let alfa=false;
+    if(/^(image\/png|image\/webp)$/i.test(file.type||'')){
+      try{
+        const d=g.getImageData(0,0,w,h).data;
+        for(let i=3;i<d.length;i+=4){ if(d[i]<250){ alfa=true; break; } }
+      }catch(e){}
+    }
+    const dataURL=alfa?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',.85);
+    try{ cv.toBlob(b=>cb(dataURL,b,alfa),alfa?'image/png':'image/jpeg',alfa?undefined:.85); }
+    catch(e){ cb(dataURL,null,alfa); }
   };
   img.onerror=()=>{ URL.revokeObjectURL(url); aviso('Não foi possível ler essa imagem.'); };
   img.src=url;
@@ -5504,10 +5519,11 @@ function pedirImagem(cb){
     const f=inp.files&&inp.files[0];
     inp.value='';
     if(!f) return;
-    lerImagemComprimida(f,(dataURL,blob)=>{
+    lerImagemComprimida(f,(dataURL,blob,alfa)=>{
+      if(alfa) aviso('✅ PNG sem fundo — a transparência vai ficar preservada.');
       if(!nuvemOk||!blob){ cb(dataURL); return; }
       aviso('☁️ Enviando imagem ao Supabase…',undefined,undefined,2000);
-      supaUploadArquivo(blob)
+      supaUploadArquivo(blob,alfa?'image/png':'image/jpeg')
         .then(u=>{ cb(u); aviso('Imagem salva no Supabase ✅'); })
         .catch(()=>{ aviso('⚠️ Não consegui enviar ao Supabase — a imagem fica salva só neste dispositivo.'); cb(dataURL); });
     });

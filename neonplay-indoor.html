@@ -212,7 +212,7 @@ body.sem-mouse.gire-dica .in-gire{display:none}
 </main>
 <div class="in-marca" id="inMarca">
   <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20"/></svg>
-  NeonPlay Indoor
+  NeonPlay Indoor<span id="inVersao"></span>
 </div>
 <div class="in-ctrl" id="inCtrl">
   <span class="pilula in-status" id="inStatus"><i></i>Indoor</span>
@@ -2731,7 +2731,7 @@ function criarPlayerYoutube(cab,ids,ops){
     const pl=new YT.Player(alvo,{videoId:ids[0],
       playerVars:{autoplay:1,mute:1,controls:0,playsinline:1,rel:0,modestbranding:1,playlist:lista},
       events:{
-        onReady:()=>{ try{ pl.setLoop(true); pl.playVideo(); }catch(e){} },
+        onReady:()=>{ try{ pl.setLoop(true); pl.setPlaybackQuality('hd720'); pl.playVideo(); }catch(e){} },
         onStateChange:e=>{
           if(e.data===YT.PlayerState.PLAYING){ tocou=true; if(capa) capa.tocando(); }
           else if(e.data===YT.PlayerState.BUFFERING){ tocou=true; if(capa) capa.espera(); }
@@ -3905,14 +3905,22 @@ function sincTelas(){
   tmTelas=setTimeout(()=>{ sincTelasAgora().catch(()=>{}); },800);
 }
 
-/* upload de imagem para o Storage do Supabase (painel) */
-async function supaUploadArquivo(blob){
+/* upload de imagem para o Storage do Supabase (painel).
+   tipo 'image/png' = logo sem fundo: a transparência fica preservada */
+async function supaUploadArquivo(blob,tipo){
+  const png=tipo==='image/png';
   if(!supaCli) await criarClienteSupa();
-  const caminho='img-'+Date.now()+'-'+Math.random().toString(16).slice(2,8)+'.jpg';
-  const up=await supaCli.storage.from('neonplay-imagens').upload(caminho,blob,{contentType:'image/jpeg',cacheControl:'31536000'});
+  const caminho='img-'+Date.now()+'-'+Math.random().toString(16).slice(2,8)+(png?'.png':'.jpg');
+  const up=await supaCli.storage.from('neonplay-imagens').upload(caminho,blob,{contentType:png?'image/png':'image/jpeg',cacheControl:'31536000'});
   if(up.error) throw traduzErroSupa(up.error);
   return supaCli.storage.from('neonplay-imagens').getPublicUrl(caminho).data.publicUrl;
 }
+
+/* carimbo de versão: aparece no cantinho da TV (NeonPlay Indoor · v…)
+   para conferir se o arquivo novo já está no ar */
+const NEONPLAY_VER='2026-12-04c';
+window.NEONPLAY_VER=NEONPLAY_VER;
+(function(){ const v=document.getElementById('inVersao'); if(v) v.textContent=' · v'+NEONPLAY_VER; })();
 
 /* ================= NeonPlay — APP INDOOR (TV) =================
    Aparelho de exibição: sem editor; os botões só aparecem para quem tem
