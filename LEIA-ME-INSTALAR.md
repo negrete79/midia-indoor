@@ -48,6 +48,31 @@ com a tela em cache se a internet cair.
 
 A partir daí: mudou no painel → a TV muda sozinha.
 
+## 3.1. Várias TVs / multi-loja (Telas & Players)
+
+Para gerenciar várias telas, em uma ou várias unidades/lojas:
+
+1. Rode o `supabase-neonplay.sql` **de novo** no SQL Editor — ele cria a
+   tabela `neon_tvs` (pareamento e monitoramento) e a coluna `agenda`
+   das camadas. Pode rodar por cima: nada é apagado.
+2. No painel, clique em **🖥️ Telas**. O campo de cima é o **endereço deste
+   servidor — é o que o player pede**. Abra esse endereço no aparelho da TV
+   (navegador, Android TV, Windows, Raspberry Pi, BrightSign — ver
+   **📺 Players** no painel).
+3. O player mostra um **código de 6 dígitos**. No painel, digite o código,
+   dê o **nome da TV**, a **unidade/loja** e escolha a **programação**
+   (uma cena gravada, ou "Ao vivo" para seguir o editor) → **Parear**.
+4. A lista mostra cada TV com o status em tempo real: 🟢 conectada /
+   🔴 desconectada, a última resposta e a versão do player. Troque a
+   programação de uma loja pelo seletor ao lado da TV — atualiza na hora,
+   sem pendrive e sem deslocamento. Cada loja mostra só a própria
+   programação (conteúdo por unidade).
+
+**Playlists e agendamentos:** em qualquer camada (editor), no grupo
+**⏰ Agenda**, marque "Programar exibição por horário", escolha os dias e
+o horário (ex.: promoção de almoço 11:00–14:00). Na TV a camada entra e
+sai do ar sozinha — de 22:00 até 02:00 atravessa a madrugada.
+
 ## 4. O que há de novo na edição
 
 - **Prévia presa no cabeçalho**: no celular, ao rolar para baixo para editar, o

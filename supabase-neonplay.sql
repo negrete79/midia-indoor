@@ -64,6 +64,11 @@ create table if not exists public.neon_camadas (
 
 create index if not exists neon_camadas_ordem_idx on public.neon_camadas (ordem);
 
+-- agenda da camada (opcional): {ativo, dias, ini, fim} — exibir só em
+-- dias e horários programados (promoção de almoço, recado da noite…).
+-- Camadas sem agenda (ou com ativo=false) aparecem sempre.
+alter table public.neon_camadas add column if not exists agenda jsonb;
+
 -- ---------- 3. LINHA 1 DA CONFIGURAÇÃO ----------
 insert into public.neon_config (id) values (1) on conflict (id) do nothing;
 
@@ -292,8 +297,62 @@ begin
   end if;
 end $$;
 
+-- ---------- 7. TABELA DAS TVs (PLAYERS): PAREAMENTO E MONITORAMENTO ----------
+-- Cada aparelho rodando o Player web (ou qualquer player compatível) tem
+-- uma linha aqui. Enquanto não está pareado, guarda o "codigo" de 6
+-- dígitos que aparece na tela dele; o painel (botão 🖥️ Telas) casa esse
+-- código com nome, unidade (loja) e a cena que a TV deve mostrar.
+-- Depois de pareado (codigo = ''), o aparelho atualiza "online_em" — é o
+-- heartbeat que o painel usa para mostrar conectada/desconectada.
+create table if not exists public.neon_tvs (
+  id text primary key,               -- identificador do aparelho (gerado no player)
+  nome text default '',              -- nome dado no painel (ex.: TV Caixa 1)
+  unidade text default '',           -- unidade/loja (ex.: Centro — Shopping)
+  cena text default '',              -- cena/playlist que esta TV mostra ('' = ao vivo)
+  codigo text default '',            -- código de pareamento atual ('' = pareado)
+  online_em timestamptz,             -- última resposta do player (heartbeat)
+  ver text default '',               -- versão do arquivo do player
+  atualizado_em timestamptz default now()
+);
+
+create index if not exists neon_tvs_codigo_idx on public.neon_tvs (codigo);
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'neon_tvs' and policyname = 'neon tvs - leitura publica'
+  ) then
+    create policy "neon tvs - leitura publica" on public.neon_tvs
+      for select using (true);
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'neon_tvs' and policyname = 'neon tvs - inserir'
+  ) then
+    create policy "neon tvs - inserir" on public.neon_tvs
+      for insert with check (true);
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'neon_tvs' and policyname = 'neon tvs - editar'
+  ) then
+    create policy "neon tvs - editar" on public.neon_tvs
+      for update using (true) with check (true);
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'neon_tvs' and policyname = 'neon tvs - apagar'
+  ) then
+    create policy "neon tvs - apagar" on public.neon_tvs
+      for delete using (true);
+  end if;
+end $$;
+
 -- ---------- PRONTO ----------
 -- Agora é só abrir o NeonPlay, clicar em ☁️ Conectar e colar a
 -- "Project URL" e a chave "anon public". A primeira conexão sobe as
 -- camadas locais para o Supabase; depois, qualquer alteração no painel
 -- sincroniza sozinha — e a TV carrega tudo automaticamente.
+-- Para várias TVs: rode este SQL (uma vez a mais cria a tabela neon_tvs),
+-- abra o Player web na TV, e pareie pelo código no painel → 🖥️ Telas.

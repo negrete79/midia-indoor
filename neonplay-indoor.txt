@@ -204,6 +204,22 @@ body.sem-mouse.gire-dica .in-gire{display:none}
 #inTelas{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:72vw}
 #inTelas .btn{background:rgba(255,255,255,.09);backdrop-filter:blur(8px);font-size:12px}
 #inTelas .btn.ativa-tela{background:linear-gradient(135deg,#6d5efc,#22d3ee);border-color:transparent;color:#fff}
+/* pareamento com o painel: aparece enquanto este aparelho ainda não tem
+   uma tela (TV) atribuída — mostra o código de 6 dígitos para digitar no
+   painel, aba Telas & Players */
+.in-parear{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(120% 120% at 50% 0%,#101736 0%,#05070f 60%);text-align:center;padding:20px}
+.in-parear.no-ar{display:flex}
+.in-parear h2{margin:0 0 6px;font-size:clamp(20px,4.5vw,34px);font-weight:800;color:#fff;letter-spacing:.5px}
+.in-parear p{margin:4px 0;color:rgba(255,255,255,.72);font-size:clamp(13px,2vw,17px);max-width:640px}
+.in-parear .in-codigo{margin:18px 0 8px;font-size:clamp(44px,10vw,92px);font-weight:800;letter-spacing:clamp(8px,1.6vw,16px);
+  color:#fff;font-variant-numeric:tabular-nums;line-height:1;
+  text-shadow:0 0 18px rgba(109,94,252,.85),0 0 46px rgba(34,211,238,.5)}
+.in-parear .in-parear-dica{color:rgba(255,217,160,.9);font-weight:700;font-size:clamp(12px,1.8vw,15px)}
+.in-parear .in-parear-pular{margin-top:26px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);
+  color:rgba(255,255,255,.8);border-radius:999px;padding:8px 18px;font-size:12px;font-weight:700;cursor:pointer}
+.in-parear .in-parear-pular:hover{background:rgba(255,255,255,.16)}
+
 </style>
 </head>
 <body>
@@ -222,6 +238,13 @@ body.sem-mouse.gire-dica .in-gire{display:none}
   <button class="btn" id="btnInCheia">⛶ Tela cheia</button>
 </div>
 <div class="in-gire" id="inGire">🔄 Vire o celular — esta programação é na horizontal</div>
+<div class="in-parear" id="inParear">
+  <h2>Player pronto para parear</h2>
+  <p>Digite este código no <b>painel NeonPlay</b> → botão <b>🖥️ Telas</b> → <b>Parear player</b>, para dizer qual programação este aparelho deve mostrar.</p>
+  <div class="in-codigo" id="inParearCodigo">· · · · · ·</div>
+  <div class="in-parear-dica" id="inParearDica">conectando à nuvem…</div>
+  <button class="in-parear-pular" id="inParearPular" type="button">Pular — mostrar a programação geral agora</button>
+</div>
 <div id="toasts"></div>
 <script>
 //---------------------------------------------------------------------
@@ -2637,6 +2660,26 @@ function cenaEstado(t,giro){
 const stageW=()=>1000;
 const stageH=()=> S.orientacao==='vertical' ? 1778 : 562.5;
 
+/* ---------- agenda de exibição por camada (dias + horário) ----------
+   Camada com agenda {ativo, dias:[0..6] (0=domingo), ini:'HH:MM', fim:'HH:MM'}
+   só aparece na TV dentro da janela — é o que permite programar promoção
+   de almoço 11h–14h, recado de fim de tarde etc. sem ir até a loja.
+   Fora da janela (ou fora dos dias) a camada não aparece. Sem agenda (ou
+   ativo=false), aparece sempre. Janela que atravessa a meia-noite
+   (ini 22:00, fim 02:00) funciona. */
+function agendaOK(c,agora){
+  const a=c&&c.agenda;
+  if(!a||!a.ativo) return true;
+  const d=new Date(agora||Date.now());
+  const dias=Array.isArray(a.dias)?a.dias:[];
+  if(dias.length&&dias.indexOf(d.getDay())<0) return false;
+  const p=s=>{ const m=String(s||'').match(/^(\d{1,2}):(\d{2})$/); return m?(+m[1])*60+(+m[2]):-1; };
+  const ini=p(a.ini), fim=p(a.fim);
+  if(ini<0||fim<0||ini===fim) return true;
+  const h=d.getHours()*60+d.getMinutes();
+  return ini<fim ? (h>=ini&&h<fim) : (h>=ini||h<fim);
+}
+
 /* Como um palco de W×H preenche uma tela de sw×sh. Quando o formato do
    conteúdo é o oposto da tela, o palco INTEIRO gira 90° (tudo: camadas,
    letreiros, vídeos — não só a imagem). É o que faz uma TV pendurada de
@@ -3381,6 +3424,7 @@ let nuvemOk=false, nuvemEstado='local', tmNuvem=null, nuvemEnviando=false, nuvem
 let idsEnviadas=[], ultimaChaveRemota=null, tmPollNuvem=null;
 let ultimoRemoto=null;          /* último estado lido da nuvem (a TV usa para "voltar ao editor") */
 let giroAvisado=false;          /* aviso único quando o projeto ainda não tem a coluna "giro" */
+let agendaAvisada=false;        /* aviso único quando o projeto ainda não tem a coluna "agenda" */
 let nuvemSemPendencias=true;    /* o último envio deste painel deu certo? */
 
 function modoPainel(){ return window.NP_MODO!=='indoor'; }
@@ -3491,6 +3535,7 @@ function linhaParaCamada(r){
     rot:+r.rot||0, opac:Math.round(r.opac==null?100:r.opac),
     fundo:r.fundo||'transparente', raio:Math.round(r.raio||0),
     x:+r.x||0, y:+r.y||0, w:+r.w||40, h:+r.h||20,
+    agenda:(r.agenda&&typeof r.agenda==='object')?r.agenda:null,
     conteudo:(r.conteudo&&typeof r.conteudo==='object')?r.conteudo:{}};
 }
 
@@ -3536,7 +3581,22 @@ async function nuvemSalvar(){
     x:+c.x||0, y:+c.y||0, w:+c.w||40, h:+c.h||20,
     ordem:i, conteudo:(c.conteudo&&typeof c.conteudo==='object')?c.conteudo:{},
     atualizado_em:iso}));
-  const r2=await supaCli.from('neon_camadas').upsert(linhas);
+  /* agenda por camada (dias + horário): só sobe quando está ativa. Se o SQL
+     do projeto ainda não tem a coluna "agenda", repete sem ela e avisa. */
+  const comAgenda=()=>{
+    const r=S.camadas.map((c,i)=>linhas[i]);
+    r.forEach((l,i)=>{ const a=S.camadas[i].agenda; l.agenda=(a&&a.ativo)?a:null; });
+    return r;
+  };
+  let r2=await supaCli.from('neon_camadas').upsert(comAgenda());
+  if(r2.error&&/PGRST204|column/i.test(String(r2.error.code||'')+' '+String(r2.error.message||''))){
+    linhas.forEach(l=>{ delete l.agenda; });
+    r2=await supaCli.from('neon_camadas').upsert(linhas);
+    if(!r2.error&&!agendaAvisada){
+      agendaAvisada=true;
+      if(modoPainel()) aviso('ℹ️ Para programar horários por camada (agenda), rode o supabase-neonplay.sql de novo no SQL Editor (pode rodar por cima, nada é apagado).',undefined,undefined,9000);
+    }
+  }
   if(r2.error) throw traduzErroSupa(r2.error);
   const ids=linhas.map(l=>l.id);
   const sumidas=idsEnviadas.filter(id=>!ids.includes(id));
@@ -3866,6 +3926,32 @@ function sincFavoritas(){
   tmFav=setTimeout(()=>{ sincFavoritasAgora().catch(()=>{}); },800);
 }
 
+/* ---------- TVs / PLAYERS: pareamento e monitoramento (tabela neon_tvs) ----------
+   Cada aparelho rodando o indoor registra uma linha: enquanto não está
+   pareado, guarda o código de 6 dígitos que mostra na tela; o painel casa
+   esse código com um nome, uma unidade (loja) e uma cena. Depois de
+   pareado, o aparelho só atualiza o "heartbeat" (online_em) — é o que o
+   painel usa para mostrar quais telas estão conectadas ou desconectadas. */
+async function nuvemTvsCarregar(){
+  if(!supaCli) await criarClienteSupa();
+  const r=await supaCli.from('neon_tvs').select('*').order('atualizado_em',{ascending:false}).limit(500);
+  if(r.error) throw traduzErroSupa(r.error);
+  return r.data||[];
+}
+async function nuvemTvGravar(reg){
+  if(!supaCli) await criarClienteSupa();
+  const linha=Object.assign({atualizado_em:new Date().toISOString()},reg);
+  const r=await supaCli.from('neon_tvs').upsert(linha);
+  if(r.error) throw traduzErroSupa(r.error);
+  return true;
+}
+async function nuvemTvApagar(id){
+  if(!supaCli) await criarClienteSupa();
+  const r=await supaCli.from('neon_tvs').delete().eq('id',id);
+  if(r.error) throw traduzErroSupa(r.error);
+  return true;
+}
+
 /* ---------- TELAS PRONTAS: sincronização (tabela neon_tel) ---------- */
 async function nuvemTelasCarregar(){
   if(!supaCli) return [];
@@ -3918,7 +4004,7 @@ async function supaUploadArquivo(blob,tipo){
 
 /* carimbo de versão: aparece no cantinho da TV (NeonPlay Indoor · v…)
    para conferir se o arquivo novo já está no ar */
-const NEONPLAY_VER='2026-12-04c';
+const NEONPLAY_VER='2026-12-05a';
 window.NEONPLAY_VER=NEONPLAY_VER;
 (function(){ const v=document.getElementById('inVersao'); if(v) v.textContent=' · v'+NEONPLAY_VER; })();
 
@@ -3941,6 +4027,119 @@ let telaTvAtiva=telaAtivaLocal();
 let cenaNoArEm='';
 let uiRot=0;
 const cenaNoAr=()=> !!(telaTvAtiva&&telasMap()[telaTvAtiva]);
+
+/* ---------- TVs: pareamento por código e monitoramento ----------
+   Este aparelho é um "player": enquanto o painel não disser QUAL tela
+   (programação) ele deve mostrar, ele registra na nuvem um código de
+   6 dígitos e espera o pareamento. Depois de pareado, só manda heartbeat
+   (online_em) — é isso que faz o painel listar esta TV como conectada.
+   O conteúdo que a TV pareada mostra é a CENA atribuída no painel
+   (conteúdo por unidade): cada loja com a sua, sem misturar campanhas. */
+const LS_TV_ID='neonplay_tv_id';
+const LS_TV_CENA='neonplay_tv_cena';
+const LS_TV_PULOU='neonplay_tv_pulou';
+let tvPareada=false, parearPulou=false, tvCenaAtual='';
+try{ tvPareada=!!localStorage.getItem(LS_TV_ID); }catch(e){}
+try{ parearPulou=!!localStorage.getItem(LS_TV_PULOU); }catch(e){}
+try{ tvCenaAtual=localStorage.getItem(LS_TV_CENA)||''; }catch(e){}
+function tvIdLocal(){
+  try{
+    let id=localStorage.getItem(LS_TV_ID);
+    if(!id){ id='tv-'+Math.random().toString(16).slice(2,10)+Date.now().toString(16).slice(-4); localStorage.setItem(LS_TV_ID,id); }
+    return id;
+  }catch(e){ return 'tv-sem-ls'; }
+}
+function tvCodigoNovo(){ return String(Math.floor(100000+Math.random()*900000)); }
+let tvCodigo=tvCodigoNovo();
+
+function mostrarParear(){
+  const box=$('#inParear');
+  if(!box) return;
+  const quer=nuvemOk&&!tvPareada&&!parearPulou;
+  box.classList.toggle('no-ar',quer);
+  if(quer){
+    $('#inParearCodigo').textContent=tvCodigo;
+    $('#inParearDica').textContent='Aguardando o painel parear este código…';
+  }
+}
+
+/* aplica a cena que o painel atribuiu a esta TV (ao parear ou ao trocar
+   remotamente o conteúdo) */
+function tvAplicarCena(cena){
+  tvCenaAtual=String(cena||'');
+  try{ if(tvCenaAtual) localStorage.setItem(LS_TV_CENA,tvCenaAtual); else localStorage.removeItem(LS_TV_CENA); }catch(e){}
+  if(tvCenaAtual&&telasMap()[tvCenaAtual]){ telaTvAtiva=tvCenaAtual; aplicarTelaTv(tvCenaAtual,true); }
+  else if(!tvCenaAtual){ telaTvAtiva=''; voltarAoVivo(); }
+  renderTelasTv();
+}
+
+/* um ciclo de sincronização desta TV com a nuvem: registra/heartbeat e
+   confere se o painel pareou, trocou a cena ou removeu esta TV.
+   O heartbeat NUNCA regrava o "codigo": ele é escrito só quando a linha é
+   criada — senão a TV re-marcaria o código por cima do pareamento que o
+   painel acabou de fazer (corrida: gravou → leu o próprio gravar). */
+async function sincronizarTvNuvem(){
+  if(!nuvemOk||!supaCli) return;
+  try{
+    const id=tvIdLocal();
+    const batida=new Date().toISOString();
+    let r=await supaCli.from('neon_tvs').select('*').eq('id',id).maybeSingle();
+    if(r.error){ try{ window.__tvUltima={pareada:tvPareada,erro:'select: '+r.error.message}; }catch(e){} return; }
+    let reg=r.data;
+    if(!reg){
+      /* o painel removeu esta TV: despareia e volta para a tela de parear */
+      if(tvPareada){
+        tvPareada=false; tvCenaAtual=''; tvCodigo=tvCodigoNovo();
+        try{ localStorage.removeItem(LS_TV_CENA); }catch(e){}
+        telaTvAtiva=''; voltarAoVivo();
+        mostrarParear();
+        return;
+      }
+      /* aparelho novo: cria a linha COM o código que está mostrando */
+      await nuvemTvGravar({id,codigo:tvCodigo,online_em:batida,ver:window.NEONPLAY_VER||''});
+      r=await supaCli.from('neon_tvs').select('*').eq('id',id).maybeSingle();
+      if(r.error){ try{ window.__tvUltima={pareada:tvPareada,erro:'select2: '+r.error.message}; }catch(e){} return; }
+      reg=r.data;
+    } else {
+      /* já registrada: só heartbeat (nunca toca no "codigo" — o pareamento
+         do painel limpa o código e a TV não pode re-marcá-lo) */
+      await nuvemTvGravar({id,online_em:batida,ver:window.NEONPLAY_VER||''});
+    }
+    try{ window.__tvUltima={pareada:tvPareada,temReg:!!reg,codigoReg:reg&&reg.codigo,cenaReg:reg&&reg.cena,codigoLocal:tvCodigo,erro:''}; }catch(e){}
+    if(!reg){ /* nem gravando voltou (nuvem intermitente): tenta de novo no próximo ciclo */
+      return;
+    }
+    if(!tvPareada&&reg.codigo===''){
+      /* o painel pareou este código (e pode ter deixado a cena vazia =
+         seguir a programação geral) */
+      tvPareada=true;
+      tvCodigo='';
+      aviso('✅ Pareado'+(reg.nome?' — '+reg.nome:'')+'. Mostrando: '+(reg.cena||'programação geral'));
+      tvAplicarCena(reg.cena);
+      mostrarParear();
+      return;
+    }
+    if(!tvPareada&&reg.codigo&&reg.codigo!==tvCodigo){
+      /* a linha já tinha outro código (registro de um boot anterior): mostra
+         o que está na nuvem para bater com o painel */
+      tvCodigo=String(reg.codigo);
+    }
+    if(tvPareada){
+      const cena=String(reg.cena||'');
+      if(cena!==tvCenaAtual){ /* o painel trocou o conteúdo desta TV */
+        aviso('🔄 Conteúdo trocado no painel — agora: '+(cena||'programação geral'));
+        tvAplicarCena(cena);
+      }
+      else if(cena&&telasMap()[cena]&&!cenaNoAr()){
+        /* a TV ligou antes de a cena atribuída chegar da nuvem: entra no ar
+           assim que ela existir aqui */
+        telaTvAtiva=cena;
+        aplicarTelaTv(cena,true);
+      }
+    }
+    mostrarParear();
+  }catch(e){ /* nuvem instável ou SQL antigo sem a tabela neon_tvs: segue o baile */ }
+}
 
 function renderIndoor(){
   limparLimpezas();
@@ -3970,8 +4169,24 @@ function renderIndoor(){
     inn.innerHTML='';
     filhos.forEach(el=>inn.appendChild(el));
     encaixarIndoor();
+    tickAgendas();
   };
+  tickAgendas();
   montagemPronta(novo,2500).then(trocar);
+}
+
+/* agenda por camada (dias + horário): entra/sai do ar conforme a janela
+   programada no painel, SEM redesenhar nada — vídeos não são derrubados,
+   a camada só some e volta */
+function tickAgendas(){
+  const agora=Date.now();
+  S.camadas.forEach(c=>{
+    const el=$('#inInner .camada-el[data-id="'+c.id+'"]');
+    if(!el) return;
+    const deve=agendaOK(c,agora);
+    const visivel=el.style.display!=='none';
+    if(deve!==visivel) el.style.display=deve?'':'none';
+  });
 }
 
 /* espera as imagens (load/error) e vídeos (primeiro quadro ou erro) da
@@ -4200,6 +4415,9 @@ function aoTelasRemotas(){
   renderTelasTv();
 }
 function aoTrocarTelaAtiva(nome){
+  /* TV pareada: quem manda no conteúdo é a cena atribuída a ELA no painel
+     (conteúdo por unidade) — a cena global não pode trocar a tela dela */
+  if(tvPareada) return;
   nome=String(nome||'');
   const mudou=nome!==String(telaTvAtiva||'');
   telaTvAtiva=nome;
@@ -4282,6 +4500,14 @@ function initIndoor(){
   $('#btnInCheia').addEventListener('click',alternarTelaCheia);
   $('#inOrient').addEventListener('click',alternarFormatoTv);
   $('#btnInGiro').addEventListener('click',alternarGiroTv);
+  $('#inParearPular').addEventListener('click',()=>{
+    parearPulou=true;
+    try{ localStorage.setItem(LS_TV_PULOU,'1'); }catch(e){}
+    mostrarParear();
+    aviso('Programação geral no ar — para parear depois, limpe “Pular pareamento” no navegador deste aparelho ou pareie pelo código no painel.');
+  });
+  setInterval(tickAgendas,30000);
+  tickAgendas();
   window.addEventListener('mousemove',acordouIndoor);
   window.addEventListener('pointerdown',acordouIndoor);
   acordouIndoor();
@@ -4353,6 +4579,9 @@ async function atualizarAuto7(){
         telaAtivaNuvem=ativa;
         if(typeof aoTrocarTelaAtiva==='function') aoTrocarTelaAtiva(ativa);
       }
+      /* esta TV: pareamento por código, heartbeat (monitoramento) e troca
+         remota do conteúdo dela no painel */
+      await sincronizarTvNuvem();
     }else{
       if(supaCred.url&&supaCred.key){
         /* TV ligou sem internet ou a nuvem caiu no boot: tenta reconectar
